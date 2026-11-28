@@ -3351,6 +3351,200 @@ const sendAttendanceRemindersFn = httpsCallable(functions, 'sendAttendanceRemind
 const seedDatabaseFn   = httpsCallable(functions, 'seedDatabase')
 const clearSeedDataFn  = httpsCallable(functions, 'clearSeedData')
 
+// ── CSV parser ────────────────────────────────────────────────────────────────
+
+function parseCSV(text: string): Record<string, string>[] {
+  const lines = text.trim().split(/\r?\n/)
+  if (lines.length < 2) return []
+  const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''))
+  return lines.slice(1).map(line => {
+    const values: string[] = []
+    let cur = '', inQ = false
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i]
+      if (ch === '"') { inQ = !inQ }
+      else if (ch === ',' && !inQ) { values.push(cur); cur = '' }
+      else { cur += ch }
+    }
+    values.push(cur)
+    return Object.fromEntries(headers.map((h, i) => [h, (values[i] ?? '').trim()]))
+  }).filter(r => Object.values(r).some(v => v))
+}
+
+// ── Import Students Section ───────────────────────────────────────────────────
+
+type ImportRow = {
+  firstName: string; lastName: string
+  parentName: string; parentEmail: string; parentPhone: string
+  grade: string; dateOfBirth: string
+  className: string; tuitionAmount: string; notes: string
+  _classId?: string; _error?: string
+}
+
+function ImportStudentsSection() {
+  const [classes, setClasses]     = useState<AcademyClass[]>([])
+  const [rows, setRows]           = useState<ImportRow[]>([])
+  const [importing, setImporting] = useState(false)
+  const [result, setResult]       = useState<{ imported: number; updated: number; errors: string[] } | null>(null)
+  const fileRef                   = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    getDocs(collection(db, 'classes')).then(snap =>
+      setClasses(snap.docs.map(d => ({ id: d.id, ...d.data() } as AcademyClass)))
+    )
+  }, [])
+
+  function downloadTemplate() {
+    const header = 'firstName,lastName,parentName,parentEmail,parentPhone,grade,dateOfBirth,className,tuitionAmount,notes'
+    const ex     = 'Fatima,Ahmed,Omar Ahmed,omar@example.com,(571) 555-0101,3rd Grade,2016-05-10,Ustadh Tameem\'s Class,120,'
+    const blob   = new Blob([header + '\n' + ex + '\n'], { type: 'text/csv' })
+    const url    = URL.createObjectURL(blob)
+    const a      = Object.assign(document.createElement('a'), { href: url, download: 'aim_students_template.csv' })
+    a.click(); URL.revokeObjectURL(url)
+  }
+
+  function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setResult(null)
+    const reader = new FileReader()
+    reader.onload = ev => {
+      const parsed = parseCSV(ev.target!.result as string) as ImportRow[]
+      const enriched = parsed.map(r => {
+        const matched = classes.find(c => c.name.trim().toLowerCase() === r.className.trim().toLowerCase())
+        return { ...r, _classId: matched?.id, _error: r.className && !matched ? `Class "${r.className}" not found` : undefined }
+      })
+      setRows(enriched)
+    }
+    reader.readAsText(file)
+  }
+
+  async function handleImport() {
+    if (!rows.length) return
+    setImporting(true); setResult(null)
+    let imported = 0, updated = 0
+    const errors: string[] = []
+
+    for (const row of rows) {
+      if (!row.firstName || !row.lastName || !row.parentEmail) {
+        errors.push(`Skipped row — missing firstName, lastName, or parentEmail`)
+        continue
+      }
+      const tuition = row.tuitionAmount ? Math.round(parseFloat(row.tuitionAmount) * 100) : null
+      const classIds = row._classId ? [row._classId] : []
+
+      const studentData = {
+        firstName:   row.firstName,
+        lastName:    row.lastName,
+        parentName:  row.parentName,
+        parentEmail: row.parentEmail.toLowerCase(),
+        parentPhone: row.parentPhone,
+        grade:       row.grade,
+        dateOfBirth: row.dateOfBirth || null,
+        classIds,
+        tuitionAmount: tuition,
+        notes:       row.notes || '',
+        createdAt:   new Date().toISOString(),
+      }
+
+      try {
+        // Check for existing student by parentEmail + name
+        const existing = await getDocs(query(
+          collection(db, 'students'),
+          where('parentEmail', '==', studentData.parentEmail),
+          where('firstName',   '==', studentData.firstName),
+          where('lastName',    '==', studentData.lastName),
+        ))
+        if (!existing.empty) {
+          await updateDoc(existing.docs[0].ref, studentData)
+          updated++
+        } else {
+          const id = `${row.parentEmail.split('@')[0]}_${row.firstName}_${row.lastName}_${Date.now()}`.replace(/[^a-zA-Z0-9_]/g, '_').toLowerCase()
+          await setDoc(doc(db, 'students', id), studentData)
+          imported++
+        }
+      } catch (e) {
+        errors.push(`${row.firstName} ${row.lastName}: ${e instanceof Error ? e.message : 'unknown error'}`)
+      }
+    }
+
+    setImporting(false)
+    setResult({ imported, updated, errors })
+    if (fileRef.current) fileRef.current.value = ''
+    setRows([])
+  }
+
+  const hasErrors = rows.some(r => r._error)
+
+  return (
+    <div className="bg-white rounded-2xl border border-stone-200/70 p-6 space-y-5 mt-6">
+      <div>
+        <div className="font-semibold text-stone-800 font-quick text-sm mb-0.5">Import Students from CSV</div>
+        <div className="text-xs text-stone-400 font-quick">Load student and parent data from a spreadsheet. Existing students (matched by parentEmail + name) will be updated.</div>
+      </div>
+
+      <div className="flex flex-wrap gap-3">
+        <button onClick={downloadTemplate}
+          className="flex items-center gap-1.5 text-xs font-quick font-semibold text-sage-700 border border-sage-300 bg-sage-50 px-3 py-2 rounded-lg hover:brightness-95 transition">
+          ↓ Download Template
+        </button>
+        <label className="flex items-center gap-1.5 text-xs font-quick font-semibold text-stone-600 border border-stone-200 bg-stone-50 px-3 py-2 rounded-lg hover:bg-stone-100 transition cursor-pointer">
+          📂 Choose CSV File
+          <input ref={fileRef} type="file" accept=".csv,text/csv" className="hidden" onChange={handleFile} />
+        </label>
+      </div>
+
+      {rows.length > 0 && (
+        <div className="space-y-3">
+          <div className="text-xs font-quick font-semibold text-stone-500">{rows.length} row{rows.length !== 1 ? 's' : ''} parsed</div>
+          <div className="overflow-x-auto rounded-xl border border-stone-200">
+            <table className="w-full text-xs font-quick">
+              <thead className="bg-stone-50 text-stone-500">
+                <tr>
+                  {['First', 'Last', 'Parent', 'Email', 'Class', 'Tuition', ''].map(h => (
+                    <th key={h} className="px-3 py-2 text-left font-semibold">{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-100">
+                {rows.map((r, i) => (
+                  <tr key={i} className={r._error ? 'bg-rose-50' : ''}>
+                    <td className="px-3 py-2 text-stone-700">{r.firstName}</td>
+                    <td className="px-3 py-2 text-stone-700">{r.lastName}</td>
+                    <td className="px-3 py-2 text-stone-500">{r.parentName}</td>
+                    <td className="px-3 py-2 text-stone-500">{r.parentEmail}</td>
+                    <td className="px-3 py-2 text-stone-500">{r.className || '—'}</td>
+                    <td className="px-3 py-2 text-stone-500">{r.tuitionAmount ? `$${r.tuitionAmount}` : '—'}</td>
+                    <td className="px-3 py-2 text-rose-500">{r._error ?? ''}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {hasErrors && (
+            <p className="text-xs font-quick text-amber-600 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+              Rows with errors will be skipped. Fix the CSV and re-upload, or proceed and import the valid rows.
+            </p>
+          )}
+
+          <button onClick={handleImport} disabled={importing}
+            className="bg-wood text-white font-bold font-quick px-5 py-2.5 rounded-full text-sm hover:brightness-95 transition disabled:opacity-50">
+            {importing ? 'Importing…' : `Import ${rows.filter(r => !r._error || r.firstName).length} Student${rows.length !== 1 ? 's' : ''}`}
+          </button>
+        </div>
+      )}
+
+      {result && (
+        <div className={`rounded-xl px-4 py-3 text-sm font-quick font-semibold ${result.errors.length === 0 ? 'bg-sage-50 text-sage-700 border border-sage-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}`}>
+          <p>✓ {result.imported} imported, {result.updated} updated{result.errors.length > 0 ? `, ${result.errors.length} error(s)` : ''}</p>
+          {result.errors.map((e, i) => <p key={i} className="text-xs mt-1 text-rose-600">{e}</p>)}
+        </div>
+      )}
+    </div>
+  )
+}
+
 // ── Dev Tools Tab ─────────────────────────────────────────────────────────────
 
 function DevToolsTab() {
@@ -3424,6 +3618,10 @@ function DevToolsTab() {
           {msg.text}
         </div>
       )}
+
+      <div className="mt-10">
+        <ImportStudentsSection />
+      </div>
     </div>
   )
 }
