@@ -70,7 +70,10 @@ export default function Login() {
                 className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-stone-800 focus:outline-none focus:ring-2 focus:ring-sage-400 transition" />
             </div>
             <div>
-              <label htmlFor="login-password" className="block text-sm font-semibold text-stone-700 font-quick mb-2">Password</label>
+              <div className="flex items-center justify-between mb-2">
+                <label htmlFor="login-password" className="text-sm font-semibold text-stone-700 font-quick">Password</label>
+                <a href="/forgot-password" className="text-xs font-quick font-semibold text-sage-700 hover:underline">Forgot password?</a>
+              </div>
               <input id="login-password" type="password" value={password} onChange={e => setPassword(e.target.value)} required
                 className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-stone-800 focus:outline-none focus:ring-2 focus:ring-sage-400 transition" />
             </div>

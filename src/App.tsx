@@ -6,6 +6,7 @@ import TeacherPortal from './pages/TeacherPortal'
 import ParentPortal from './pages/ParentPortal'
 import Register from './pages/Register'
 import Login from './pages/Login'
+import ForgotPassword from './pages/ForgotPassword'
 import Staff from './pages/Staff'
 import Donate from './pages/Donate'
 
@@ -13,6 +14,7 @@ export default function App() {
   const path = window.location.pathname
   if (path === '/contact') return <ContactUs />
   if (path === '/login') return <Login />
+  if (path === '/forgot-password') return <ForgotPassword />
   if (path === '/admin') return <Admin />
   if (path === '/staff') return <Staff />
   if (path === '/donate') return <Donate />
