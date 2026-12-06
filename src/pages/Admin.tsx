@@ -946,6 +946,8 @@ function UsersTab() {
   const [studentForm, setStudentForm] = useState<{ firstName: string; lastName: string; notes: string; tuitionAmount: number }>({ firstName: '', lastName: '', notes: '', tuitionAmount: 0 })
   const [savingStudent, setSavingStudent] = useState(false)
   const [roleError, setRoleError] = useState<string | null>(null)
+  const [bulkInviting, setBulkInviting] = useState(false)
+  const [bulkInviteResult, setBulkInviteResult] = useState<{ invited: number; skipped: number; errors: string[] } | null>(null)
 
   const inviteUserFn = httpsCallable(functions, 'inviteUser')
   const setUserRoleFn = httpsCallable(functions, 'setUserRole')
@@ -972,6 +974,21 @@ function UsersTab() {
       setInviteError(err instanceof Error ? err.message : 'Failed to invite user.')
     } finally {
       setInviting(false)
+    }
+  }
+
+  async function handleBulkInvite() {
+    if (!confirm('This will send invite emails to all parent emails in the Students list that don\'t already have accounts. Continue?')) return
+    setBulkInviting(true); setBulkInviteResult(null)
+    try {
+      const result = await bulkInviteParentsFn({})
+      const data = result.data as { invited: number; skipped: number; errors: string[] }
+      setBulkInviteResult(data)
+      await loadUsers()
+    } catch (err: unknown) {
+      setBulkInviteResult({ invited: 0, skipped: 0, errors: [err instanceof Error ? err.message : 'Unknown error'] })
+    } finally {
+      setBulkInviting(false)
     }
   }
 
@@ -1086,13 +1103,28 @@ function UsersTab() {
             Manage who can access the admin and portal areas.
           </p>
         </div>
-        <button
-          onClick={() => { setInviteOpen(true); setInviteSuccess(false); setInviteError(null) }}
-          className="bg-wood text-white font-bold font-quick px-5 py-2.5 rounded-full shadow-md hover:brightness-95 transition text-sm"
-        >
-          + Invite User
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={handleBulkInvite}
+            disabled={bulkInviting}
+            className="border border-sage-300 text-sage-700 font-bold font-quick px-5 py-2.5 rounded-full hover:bg-sage-50 transition text-sm disabled:opacity-50"
+          >
+            {bulkInviting ? 'Inviting…' : '✉ Bulk Invite Parents'}
+          </button>
+          <button
+            onClick={() => { setInviteOpen(true); setInviteSuccess(false); setInviteError(null) }}
+            className="bg-wood text-white font-bold font-quick px-5 py-2.5 rounded-full shadow-md hover:brightness-95 transition text-sm"
+          >
+            + Invite User
+          </button>
+        </div>
       </div>
+      {bulkInviteResult && (
+        <div className={`mb-4 rounded-2xl px-5 py-3 text-sm font-quick ${bulkInviteResult.errors.length === 0 ? 'bg-sage-50 border border-sage-200 text-sage-700' : 'bg-amber-50 border border-amber-200 text-amber-700'}`}>
+          <span className="font-semibold">{bulkInviteResult.invited} invited, {bulkInviteResult.skipped} already had accounts.</span>
+          {bulkInviteResult.errors.length > 0 && bulkInviteResult.errors.map((e, i) => <p key={i} className="text-xs text-rose-600 mt-1">{e}</p>)}
+        </div>
+      )}
       {roleError && (
         <div className="mb-4 bg-rose-50 border border-rose-200 rounded-2xl px-5 py-3 text-sm font-quick text-rose-700">
           Role change failed: {roleError}
@@ -3348,8 +3380,9 @@ interface AttendanceAdminSession {
 }
 
 const sendAttendanceRemindersFn = httpsCallable(functions, 'sendAttendanceReminders')
-const seedDatabaseFn   = httpsCallable(functions, 'seedDatabase')
-const clearSeedDataFn  = httpsCallable(functions, 'clearSeedData')
+const seedDatabaseFn       = httpsCallable(functions, 'seedDatabase')
+const clearSeedDataFn      = httpsCallable(functions, 'clearSeedData')
+const bulkInviteParentsFn  = httpsCallable(functions, 'bulkInviteParents')
 
 // ── CSV parser ────────────────────────────────────────────────────────────────
 

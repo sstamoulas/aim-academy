@@ -73,7 +73,7 @@ function ReviewsCarousel({ reviews, variant = 'light' }: { reviews: Review[], va
           return (
             <div className="min-h-[160px]">
               <p className="text-amber-200 text-5xl font-bold leading-none mb-3 select-none">"</p>
-              <p className="text-white text-xl lg:text-2xl font-bold leading-snug mb-6">"{r.quote}"</p>
+              <p className="text-white text-xl lg:text-2xl font-bold leading-snug mb-6">{r.quote}</p>
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center font-bold font-quick text-sm text-white flex-shrink-0">
                   {r.author[0]}

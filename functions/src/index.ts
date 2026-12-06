@@ -268,6 +268,87 @@ export const inviteUser = onCall(
   }
 )
 
+// ── Bulk invite parents ───────────────────────────────────────────────────────
+
+export const bulkInviteParents = onCall(
+  { secrets: [gmailUser, gmailPass], timeoutSeconds: 300 },
+  async (request) => {
+    if (request.auth?.token?.role !== 'admin') {
+      throw new HttpsError('permission-denied', 'Only admins can bulk invite.')
+    }
+
+    const db = getFirestore()
+    const auth = getAdminAuth()
+
+    // Collect unique parents from students collection
+    const studentsSnap = await db.collection('students').get()
+    const parentMap = new Map<string, string>() // email → displayName
+    for (const doc of studentsSnap.docs) {
+      const { parentEmail, parentName } = doc.data() as { parentEmail?: string; parentName?: string }
+      if (parentEmail && !parentMap.has(parentEmail.toLowerCase())) {
+        parentMap.set(parentEmail.toLowerCase(), parentName || '')
+      }
+    }
+
+    // Find which parent emails already have a user account
+    const existingSnap = await db.collection('users').get()
+    const existingEmails = new Set(existingSnap.docs.map(d => (d.data().email as string)?.toLowerCase()))
+
+    const toInvite = [...parentMap.entries()].filter(([email]) => !existingEmails.has(email))
+
+    let invited = 0, skipped = parentMap.size - toInvite.length
+    const errors: string[] = []
+
+    for (const [email, displayName] of toInvite) {
+      try {
+        // Create or fetch auth user
+        let uid: string
+        try {
+          const existing = await auth.getUserByEmail(email)
+          uid = existing.uid
+        } catch {
+          const created = await auth.createUser({ email, displayName: displayName || undefined })
+          uid = created.uid
+        }
+
+        // Set parent role claim
+        await auth.setCustomUserClaims(uid, { role: 'parent' })
+
+        // Persist to users collection
+        await db.collection('users').doc(uid).set({
+          email,
+          displayName: displayName || '',
+          role: 'parent',
+          createdAt: new Date().toISOString(),
+          invitedBy: request.auth.uid,
+        }, { merge: true })
+
+        // Send invite email with password-set link
+        const resetLink = await auth.generatePasswordResetLink(email)
+        await sendEmail({
+          user: gmailUser.value(),
+          pass: gmailPass.value(),
+          to: email,
+          subject: `You've been invited to the AIM Academy Parent Portal`,
+          html: `
+            <p>You have been invited to the <strong>Anas Ibn Malik Academy</strong> parent portal.</p>
+            <p><a href="${resetLink}">Click here to set your password and get started →</a></p>
+            <p style="color:#888;font-size:12px;">If you did not expect this email, you can ignore it.</p>
+          `,
+        })
+
+        invited++
+      } catch (e) {
+        const msg = `${email}: ${e instanceof Error ? e.message : 'unknown error'}`
+        console.error('bulkInvite error:', msg)
+        errors.push(msg)
+      }
+    }
+
+    return { invited, skipped, errors }
+  }
+)
+
 // ── Registration approval ─────────────────────────────────────────────────────
 
 interface RegistrationChild {
