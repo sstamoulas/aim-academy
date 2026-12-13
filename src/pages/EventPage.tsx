@@ -1,13 +1,14 @@
 import { useState, useEffect, useRef } from 'react'
-import { createPortal } from 'react-dom'
 import { doc, getDoc, addDoc, collection, updateDoc } from 'firebase/firestore'
 import { db } from '../firebase'
-import type { AcademyEvent, EventSection, EventMedia, FormField } from '../types/event'
+import type { AcademyEvent, EventSection, EventMedia } from '../types/event'
 import { PRICING_MODEL_LABELS, categorizeEvent } from '../types/event'
 import PaymentModal from '../components/PaymentModal'
 import Carousel from '../components/Carousel'
 import SiteHeader from '../components/SiteHeader'
 import SiteFooter from '../components/SiteFooter'
+import EventRegistrationModal from '../components/EventRegistrationModal'
+import type { EventRegistrationData } from '../components/EventRegistrationModal'
 
 function MediaCarousel({ items }: { items: EventMedia[] }) {
   const [current, setCurrent] = useState(0)
@@ -156,192 +157,6 @@ function renderSection(section: EventSection) {
     default:
       return null
   }
-}
-
-function RegistrationFormModal({ isOpen, onClose, onSubmit, tierLabel, amount, formFields }: {
-  isOpen: boolean
-  onClose: () => void
-  onSubmit: (data: { name: string; email: string; answers: Record<string, string | boolean> }) => Promise<void>
-  tierLabel: string
-  amount: number
-  formFields: FormField[]
-}) {
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
-  const [answers, setAnswers] = useState<Record<string, string | boolean>>({})
-  const [submitting, setSubmitting] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  if (!isOpen) return null
-
-  function setAnswer(id: string, value: string | boolean) {
-    setAnswers(prev => ({ ...prev, [id]: value }))
-  }
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    setError(null)
-    setSubmitting(true)
-    try {
-      await onSubmit({ name, email, answers })
-    } catch {
-      setError('Something went wrong. Please try again.')
-      setSubmitting(false)
-    }
-  }
-
-  const dollarsLabel = `$${(amount / 100).toFixed(2)}`
-
-  return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-      {/* Backdrop */}
-      <div className="absolute inset-0 bg-wood-dark/60 backdrop-blur-sm" onClick={onClose} />
-
-      {/* Panel */}
-      <div className="relative w-full max-w-lg bg-cream rounded-[28px] shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
-        {/* Header */}
-        <div className="wood-texture text-white px-7 py-5 flex items-center justify-between">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-amber-200 font-quick">Step 1 of 2 — Your Information</p>
-            <p className="font-kids text-2xl mt-0.5">{tierLabel}</p>
-          </div>
-          <div className="text-right">
-            <p className="text-xs text-stone-300 font-quick">Total</p>
-            <p className="font-bold text-2xl">{dollarsLabel}</p>
-          </div>
-        </div>
-
-        {/* Body */}
-        <div className="px-7 py-6 overflow-y-auto">
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* Full Name */}
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-bold uppercase tracking-widest text-stone-400 font-quick mb-1.5">
-                  Full Name <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={name}
-                  onChange={e => setName(e.target.value)}
-                  placeholder="Your full name"
-                  className="w-full border border-stone-200 rounded-xl px-4 py-2.5 text-sm font-quick text-stone-800 bg-white focus:outline-none focus:ring-2 focus:ring-sage-400 placeholder:text-stone-300"
-                />
-              </div>
-
-              {/* Email */}
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-bold uppercase tracking-widest text-stone-400 font-quick mb-1.5">
-                  Email <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={e => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  className="w-full border border-stone-200 rounded-xl px-4 py-2.5 text-sm font-quick text-stone-800 bg-white focus:outline-none focus:ring-2 focus:ring-sage-400 placeholder:text-stone-300"
-                />
-              </div>
-            </div>
-
-            {/* Dynamic custom fields */}
-            {formFields.length > 0 && (
-              <div className="space-y-4">
-                {formFields.map(field => (
-                  <div key={field.id}>
-                    {field.type === 'checkbox' ? (
-                      <label className="flex items-center gap-3 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={!!(answers[field.id] as boolean | undefined)}
-                          onChange={e => setAnswer(field.id, e.target.checked)}
-                          className="rounded border-stone-300 text-sage-600 focus:ring-sage-400"
-                        />
-                        <span className="text-sm font-quick text-stone-700">
-                          {field.label}
-                          {field.required && <span className="text-rose-500 ml-1">*</span>}
-                        </span>
-                      </label>
-                    ) : (
-                      <>
-                        <label className="block text-xs font-bold uppercase tracking-widest text-stone-400 font-quick mb-1.5">
-                          {field.label}
-                          {field.required
-                            ? <span className="text-rose-500 ml-1">*</span>
-                            : <span className="text-stone-300 normal-case font-normal ml-1">(optional)</span>}
-                        </label>
-                        {field.type === 'textarea' ? (
-                          <textarea
-                            required={field.required}
-                            value={(answers[field.id] as string) ?? ''}
-                            onChange={e => setAnswer(field.id, e.target.value)}
-                            rows={3}
-                            className="w-full border border-stone-200 rounded-xl px-4 py-2.5 text-sm font-quick text-stone-800 bg-white focus:outline-none focus:ring-2 focus:ring-sage-400 placeholder:text-stone-300 resize-none"
-                          />
-                        ) : field.type === 'select' ? (
-                          <select
-                            required={field.required}
-                            value={(answers[field.id] as string) ?? ''}
-                            onChange={e => setAnswer(field.id, e.target.value)}
-                            className="w-full border border-stone-200 rounded-xl px-4 py-2.5 text-sm font-quick text-stone-800 bg-white focus:outline-none focus:ring-2 focus:ring-sage-400"
-                          >
-                            <option value="">Select an option…</option>
-                            {(field.options ?? []).map(opt => (
-                              <option key={opt} value={opt}>{opt}</option>
-                            ))}
-                          </select>
-                        ) : (
-                          <input
-                            type={field.type === 'number' ? 'number' : 'text'}
-                            required={field.required}
-                            value={(answers[field.id] as string) ?? ''}
-                            onChange={e => setAnswer(field.id, e.target.value)}
-                            className="w-full border border-stone-200 rounded-xl px-4 py-2.5 text-sm font-quick text-stone-800 bg-white focus:outline-none focus:ring-2 focus:ring-sage-400 placeholder:text-stone-300"
-                          />
-                        )}
-                      </>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {error && (
-              <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl px-4 py-2">{error}</p>
-            )}
-
-            <div className="flex gap-3 pt-1">
-              <button
-                type="button"
-                onClick={onClose}
-                disabled={submitting}
-                className="flex-1 border border-stone-300 text-stone-600 font-semibold font-quick py-3 rounded-full hover:bg-stone-50 transition disabled:opacity-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={submitting}
-                className="flex-1 bg-wood text-white font-bold font-quick py-3 rounded-full shadow-md hover:brightness-95 transition disabled:opacity-70 flex items-center justify-center gap-2"
-              >
-                {submitting ? (
-                  <>
-                    <div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
-                    Saving…
-                  </>
-                ) : (
-                  'Continue to Payment →'
-                )}
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
-    </div>,
-    document.body
-  )
 }
 
 export default function EventPage({ slug }: { slug: string }) {
@@ -520,22 +335,21 @@ export default function EventPage({ slug }: { slug: string }) {
                   Register Now — ${(selectedTier.amount / 100).toFixed(2)}
                 </button>
 
-                <RegistrationFormModal
+                <EventRegistrationModal
                   isOpen={regFormOpen}
                   onClose={() => setRegFormOpen(false)}
-                  tierLabel={`${event.title} — ${selectedTier.label}`}
+                  eventTitle={event.title}
+                  tierLabel={selectedTier.label}
                   amount={selectedTier.amount}
                   formFields={event.formFields ?? []}
-                  onSubmit={async ({ name, email, answers }) => {
+                  onSubmit={async (data: EventRegistrationData) => {
                     const docRef = await addDoc(collection(db, 'eventRegistrations'), {
                       eventId: event.id,
                       eventTitle: event.title,
                       tierId: selectedTier.id,
                       tierLabel: selectedTier.label,
                       amount: selectedTier.amount,
-                      name,
-                      email,
-                      answers,
+                      ...data,
                       registeredAt: new Date().toISOString(),
                       paymentStatus: 'pending',
                     })
