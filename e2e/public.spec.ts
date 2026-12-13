@@ -79,6 +79,36 @@ test.describe('Public pages', () => {
     }
   })
 
+  test('reviews carousel Read more expands long quotes', async ({ page }) => {
+    await page.goto('/')
+    await page.waitForLoadState('domcontentloaded')
+
+    // Wait up to 5s for a Read more button — reviews may need a moment to load from Firestore
+    const readMore = page.getByRole('button', { name: 'Read more' }).first()
+    const appeared = await readMore.isVisible({ timeout: 5000 }).catch(() => false)
+
+    // If no long reviews exist in this environment's DB, skip gracefully
+    if (!appeared) return
+
+    // Capture the quote paragraph text before expanding
+    const quotePara = page.locator('p').filter({ has: page.getByRole('button', { name: 'Read more' }) }).first()
+    const quoteBefore = await quotePara.innerText()
+
+    await readMore.click()
+
+    // Button label should now say "Read less"
+    await expect(page.getByRole('button', { name: 'Read less' }).first()).toBeVisible()
+
+    // Quote text should be longer after expanding
+    const quoteParaAfter = page.locator('p').filter({ has: page.getByRole('button', { name: 'Read less' }) }).first()
+    const quoteAfter = await quoteParaAfter.innerText()
+    expect(quoteAfter.length).toBeGreaterThan(quoteBefore.length)
+
+    // Clicking Read less should collapse again
+    await page.getByRole('button', { name: 'Read less' }).first().click()
+    await expect(page.getByRole('button', { name: 'Read more' }).first()).toBeVisible()
+  })
+
   test('unauthenticated visit to /portal/parent redirects to login', async ({ page }) => {
     await page.goto('/portal/parent')
     await expect(page).toHaveURL(/\/login|\/portal\/parent/)

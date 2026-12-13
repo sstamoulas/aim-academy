@@ -108,6 +108,7 @@ export async function seed() {
     clearCollection(db, 'events'),
     clearCollection(db, 'quarterlyReports'),
     clearCollection(db, 'progressReports'),
+    clearCollection(db, 'reviews'),
   ])
 
   const batch1 = db.batch()
@@ -339,6 +340,21 @@ export async function seed() {
       { firstName: 'Ahmed', lastName: 'Test', dateOfBirth: '2015-03-15', grade: '5th Grade' },
     ],
     status: 'approved', submittedAt: NOW, reviewedAt: NOW, reviewedBy: TEST.ADMIN_UID,
+  })
+
+  // ── Reviews ───────────────────────────────────────────────────────────────
+
+  // Short review (no truncation needed)
+  batch2.set(db.doc('reviews/test-review-short'), {
+    author: 'Test Parent', role: 'AIM Academy Parent',
+    quote: 'Amazing school. Highly recommend!',
+    published: true, order: 0,
+  })
+  // Long review (exceeds 180-char limit → triggers Read more)
+  batch2.set(db.doc('reviews/test-review-long'), {
+    author: 'Naeema Test', role: 'AIM Academy Parent',
+    quote: 'Our family absolutely loves AIMA! From the moment our children walk through the doors, it is clear that the environment is built around nurturing a genuine love of learning, a love of Islam, and most importantly, a love of Allah. The teachers are truly exceptional — patient, kind, and incredibly caring, treating each child as if they were their own.',
+    published: true, order: 1,
   })
 
   // ── Events ────────────────────────────────────────────────────────────────
