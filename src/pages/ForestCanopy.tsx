@@ -54,9 +54,32 @@ function ProgramCarousel({ imageUrl, imageStyle, media }: {
   )
 }
 
+const REVIEW_CHAR_LIMIT = 180
+
 function ReviewsCarousel({ reviews, variant = 'light' }: { reviews: Review[], variant?: 'light' | 'dark' }) {
   const published = reviews.filter(r => r.published)
+  const [expanded, setExpanded] = useState<Record<number, boolean>>({})
   if (published.length === 0) return null
+
+  function renderQuote(i: number, dark?: boolean) {
+    const quote = published[i].quote
+    const isExpanded = !!expanded[i]
+    const needsTruncation = quote.length > REVIEW_CHAR_LIMIT
+    const display = !isExpanded && needsTruncation ? quote.slice(0, REVIEW_CHAR_LIMIT).trimEnd() + '…' : quote
+    return (
+      <span>
+        {display}
+        {needsTruncation && (
+          <button
+            onClick={e => { e.stopPropagation(); setExpanded(prev => ({ ...prev, [i]: !prev[i] })) }}
+            className={`ml-1.5 text-sm font-semibold font-quick underline underline-offset-2 transition ${dark ? 'text-amber-300 hover:text-amber-200' : 'text-sage-600 hover:text-sage-800'}`}
+          >
+            {isExpanded ? 'Read less' : 'Read more'}
+          </button>
+        )}
+      </span>
+    )
+  }
 
   if (variant === 'dark') {
     return (
@@ -73,7 +96,9 @@ function ReviewsCarousel({ reviews, variant = 'light' }: { reviews: Review[], va
           return (
             <div className="min-h-[160px]">
               <p className="text-amber-200 text-5xl font-bold leading-none mb-3 select-none">"</p>
-              <p className="text-white text-xl lg:text-2xl font-bold leading-snug mb-6">{r.quote}</p>
+              <p className="text-white text-xl lg:text-2xl font-bold leading-snug mb-6">
+                {renderQuote(i, true)}
+              </p>
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center font-bold font-quick text-sm text-white flex-shrink-0">
                   {r.author[0]}
@@ -108,7 +133,9 @@ function ReviewsCarousel({ reviews, variant = 'light' }: { reviews: Review[], va
             }`}>
               <div>
                 <div className="text-3xl text-sage-600 leading-none mb-4">"</div>
-                <p className="text-stone-700 text-lg lg:text-xl leading-relaxed font-body">{r.quote}</p>
+                <p className="text-stone-700 text-lg lg:text-xl leading-relaxed font-body">
+                  {renderQuote(i)}
+                </p>
               </div>
               <div className="mt-6 flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-sage-100 flex items-center justify-center font-bold font-quick text-sm text-sage-700 flex-shrink-0">
