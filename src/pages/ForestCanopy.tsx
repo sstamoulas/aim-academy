@@ -71,7 +71,8 @@ function ReviewsCarousel({ reviews, variant = 'light' }: { reviews: Review[], va
         {display}
         {needsTruncation && (
           <button
-            onClick={e => { e.stopPropagation(); setExpanded(prev => ({ ...prev, [i]: !prev[i] })) }}
+            onPointerDown={e => e.stopPropagation()}
+            onClick={() => setExpanded(prev => ({ ...prev, [i]: !prev[i] }))}
             className={`ml-1.5 text-sm font-semibold font-quick underline underline-offset-2 transition ${dark ? 'text-amber-300 hover:text-amber-200' : 'text-sage-600 hover:text-sage-800'}`}
           >
             {isExpanded ? 'Read less' : 'Read more'}

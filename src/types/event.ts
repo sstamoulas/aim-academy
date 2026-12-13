@@ -40,6 +40,16 @@ export interface EventMedia {
   caption?: string
 }
 
+export type FormFieldType = 'text' | 'textarea' | 'number' | 'select' | 'checkbox'
+
+export interface FormField {
+  id: string
+  type: FormFieldType
+  label: string
+  required: boolean
+  options?: string[] // only for 'select' type
+}
+
 export interface AcademyEvent {
   id: string
   slug: string
@@ -61,6 +71,8 @@ export interface AcademyEvent {
   eventEndDate?: string
   /** Photos and videos shown in the past-event carousel */
   media?: EventMedia[]
+  /** Custom registration form fields configured by admin */
+  formFields?: FormField[]
 }
 
 /** Returns 'upcoming' | 'current' | 'past' based on eventDate/eventEndDate,

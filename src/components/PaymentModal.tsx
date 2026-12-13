@@ -94,9 +94,10 @@ interface PaymentModalProps {
   /** Amount in cents, e.g. 15000 = $150.00 */
   amount: number
   description: string
+  onSuccess?: () => void
 }
 
-export default function PaymentModal({ isOpen, onClose, amount, description }: PaymentModalProps) {
+export default function PaymentModal({ isOpen, onClose, amount, description, onSuccess }: PaymentModalProps) {
   const [clientSecret, setClientSecret] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [fetchError, setFetchError] = useState<string | null>(null)
@@ -178,7 +179,7 @@ export default function PaymentModal({ isOpen, onClose, amount, description }: P
                 },
               }}
             >
-              <CheckoutForm onSuccess={() => setSuccess(true)} onCancel={onClose} />
+              <CheckoutForm onSuccess={() => { setSuccess(true); onSuccess?.() }} onCancel={onClose} />
             </Elements>
           ) : null}
         </div>

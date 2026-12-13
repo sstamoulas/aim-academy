@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import {
   signOut, onAuthStateChanged, type User,
 } from 'firebase/auth'
@@ -8,7 +9,7 @@ import {
 import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage'
 import { httpsCallable } from 'firebase/functions'
 import { auth, db, storage, functions } from '../firebase'
-import type { AcademyEvent, EventDetail, EventSection, EventMedia, SectionType, PricingTier, PricingModel } from '../types/event'
+import type { AcademyEvent, EventDetail, EventSection, EventMedia, SectionType, PricingTier, PricingModel, FormField, FormFieldType } from '../types/event'
 import { PRICING_MODEL_LABELS, categorizeEvent } from '../types/event'
 import type { AcademyClass, Student, Registration, ChildRequest, TeacherProfile, ISHomeworkAssignment } from '../types/portal'
 import type { Program, ProgramMedia, Achievement, Review } from '../types/site'
@@ -582,6 +583,89 @@ function SectionsList({ sections, onChange }: {
   )
 }
 
+// ── Form Fields Builder ───────────────────────────────────────────────────────
+
+function FormFieldsBuilder({ fields, onChange }: {
+  fields: FormField[]
+  onChange: (fields: FormField[]) => void
+}) {
+  function addField() {
+    onChange([...fields, { id: uid(), type: 'text', label: '', required: false }])
+  }
+  function updateField(id: string, patch: Partial<FormField>) {
+    onChange(fields.map(f => f.id === id ? { ...f, ...patch } : f))
+  }
+  function removeField(id: string) {
+    onChange(fields.filter(f => f.id !== id))
+  }
+
+  return (
+    <div className="space-y-3">
+      {/* Always-on base fields */}
+      <div className="bg-stone-50 rounded-xl border border-stone-200 px-4 py-3 flex items-center gap-3">
+        <span className="text-xs font-quick font-semibold text-stone-400 flex-1">Full Name — always collected</span>
+        <span className="text-xs font-quick text-stone-300">Required</span>
+      </div>
+      <div className="bg-stone-50 rounded-xl border border-stone-200 px-4 py-3 flex items-center gap-3">
+        <span className="text-xs font-quick font-semibold text-stone-400 flex-1">Email Address — always collected</span>
+        <span className="text-xs font-quick text-stone-300">Required</span>
+      </div>
+
+      {/* Custom fields */}
+      {fields.map((field) => (
+        <div key={field.id} className="bg-white rounded-xl border border-stone-200 p-4 space-y-3">
+          <div className="flex items-start gap-3">
+            <div className="flex-1 space-y-2">
+              <input
+                value={field.label}
+                onChange={e => updateField(field.id, { label: e.target.value })}
+                placeholder="Question label…"
+                className="w-full rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-sage-400 transition"
+              />
+              <div className="flex items-center gap-3">
+                <select
+                  value={field.type}
+                  onChange={e => updateField(field.id, { type: e.target.value as FormFieldType, options: undefined })}
+                  className="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-quick text-stone-700 focus:outline-none focus:ring-2 focus:ring-sage-400 transition"
+                >
+                  <option value="text">Short text</option>
+                  <option value="textarea">Long text</option>
+                  <option value="number">Number</option>
+                  <option value="select">Dropdown</option>
+                  <option value="checkbox">Checkbox (Yes/No)</option>
+                </select>
+                <label className="flex items-center gap-1.5 cursor-pointer">
+                  <input type="checkbox" checked={field.required} onChange={e => updateField(field.id, { required: e.target.checked })} className="rounded" />
+                  <span className="text-xs font-quick text-stone-500">Required</span>
+                </label>
+              </div>
+              {field.type === 'select' && (
+                <div className="space-y-1.5">
+                  <p className="text-xs font-quick text-stone-400">Options (one per line)</p>
+                  <textarea
+                    value={(field.options ?? []).join('\n')}
+                    onChange={e => updateField(field.id, { options: e.target.value.split('\n').map(s => s.trim()).filter(Boolean) })}
+                    rows={3}
+                    placeholder="Option 1&#10;Option 2&#10;Option 3"
+                    className="w-full rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-quick text-stone-700 focus:outline-none focus:ring-2 focus:ring-sage-400 transition resize-none"
+                  />
+                </div>
+              )}
+            </div>
+            <button type="button" onClick={() => removeField(field.id)}
+              className="text-stone-300 hover:text-rose-500 transition text-lg leading-none mt-1 flex-shrink-0">✕</button>
+          </div>
+        </div>
+      ))}
+
+      <button type="button" onClick={addField}
+        className="w-full border border-dashed border-stone-300 rounded-xl py-2.5 text-sm font-quick font-semibold text-stone-400 hover:border-sage-400 hover:text-sage-600 transition">
+        + Add Question
+      </button>
+    </div>
+  )
+}
+
 // ── Event Form ────────────────────────────────────────────────────────────────
 
 function EventForm({ initial, onSave, onCancel }: {
@@ -598,6 +682,7 @@ function EventForm({ initial, onSave, onCancel }: {
     details: initial.details ?? DEFAULT_DETAILS.map(d => ({ ...d, id: uid() })),
     sections: initial.sections ?? [],
     media: initial.media ?? [],
+    formFields: initial.formFields ?? [],
   })
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -787,6 +872,17 @@ function EventForm({ initial, onSave, onCancel }: {
         <PricingList tiers={form.pricing ?? []} onChange={v => set('pricing', v)} />
       </section>
 
+      {/* ── Registration Form ── */}
+      <section className="bg-white rounded-[24px] border border-stone-200/70 shadow-sm p-6 space-y-4">
+        <div>
+          <h3 className="font-kids text-xl text-wood-dark">Registration Form</h3>
+          <p className="text-sm text-stone-400 font-quick mt-1">
+            Add custom questions shown to attendees before checkout. Name and email are always collected.
+          </p>
+        </div>
+        <FormFieldsBuilder fields={form.formFields ?? []} onChange={v => set('formFields', v)} />
+      </section>
+
       {/* ── Event Details ── */}
       <section className="bg-white rounded-[24px] border border-stone-200/70 shadow-sm p-6 space-y-4">
         <div>
@@ -821,14 +917,177 @@ function EventForm({ initial, onSave, onCancel }: {
   )
 }
 
+// ── Event Registrations Modal ─────────────────────────────────────────────────
+
+interface EventRegistration {
+  id: string
+  eventId: string
+  eventTitle: string
+  tierId: string
+  tierLabel: string
+  amount: number
+  name: string
+  email: string
+  phone?: string
+  notes?: string
+  answers?: Record<string, string | boolean>
+  registeredAt: string
+  paymentStatus: 'pending' | 'paid'
+}
+
+function EventRegistrationsModal({ event, onClose }: { event: AcademyEvent; onClose: () => void }) {
+  const [registrations, setRegistrations] = useState<EventRegistration[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    async function load() {
+      try {
+        const snap = await getDocs(
+          query(
+            collection(db, 'eventRegistrations'),
+            where('eventId', '==', event.id),
+            orderBy('registeredAt', 'desc')
+          )
+        )
+        setRegistrations(snap.docs.map(d => ({ id: d.id, ...d.data() } as EventRegistration)))
+      } catch {
+        // ignore
+      }
+      setLoading(false)
+    }
+    load()
+  }, [event.id])
+
+  function exportCSV() {
+    const customFields = event.formFields ?? []
+    const customLabels = customFields.map(f => f.label)
+    const headers = ['Name', 'Email', 'Ticket', 'Amount', 'Payment Status', 'Registered At', ...customLabels]
+    const rows = registrations.map(r => [
+      r.name,
+      r.email,
+      r.tierLabel,
+      `$${(r.amount / 100).toFixed(2)}`,
+      r.paymentStatus,
+      r.registeredAt,
+      ...customFields.map(f => {
+        const val = r.answers?.[f.id]
+        if (val === undefined) return ''
+        if (typeof val === 'boolean') return val ? 'Yes' : 'No'
+        return String(val)
+      }),
+    ])
+    const csv = [headers, ...rows]
+      .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+      .join('\n')
+    const blob = new Blob([csv], { type: 'text/csv' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `registrations-${event.slug || event.id}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  return createPortal(
+    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
+      {/* Backdrop */}
+      <div className="absolute inset-0 bg-wood-dark/60 backdrop-blur-sm" onClick={onClose} />
+
+      {/* Panel */}
+      <div className="relative w-full max-w-2xl bg-cream rounded-[28px] shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+        {/* Header */}
+        <div className="wood-texture text-white px-7 py-5 flex items-center justify-between">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-widest text-amber-200 font-quick">Event Registrations</p>
+            <p className="font-kids text-2xl mt-0.5 leading-tight">{event.title}</p>
+          </div>
+          <div className="flex items-center gap-3">
+            {registrations.length > 0 && (
+              <button
+                onClick={exportCSV}
+                className="bg-white/20 hover:bg-white/30 text-white font-bold font-quick px-4 py-2 rounded-full text-sm transition"
+              >
+                Export CSV
+              </button>
+            )}
+            <button
+              onClick={onClose}
+              className="bg-white/10 hover:bg-white/20 text-white w-9 h-9 rounded-full flex items-center justify-center transition text-lg"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+
+        {/* Body */}
+        <div className="px-7 py-6 overflow-y-auto flex-1">
+          {loading ? (
+            <div className="flex items-center justify-center py-12">
+              <div className="w-8 h-8 border-4 border-sage-200 border-t-sage-600 rounded-full animate-spin" />
+            </div>
+          ) : registrations.length === 0 ? (
+            <div className="text-center py-12">
+              <div className="text-4xl mb-3">📋</div>
+              <p className="font-kids text-xl text-stone-400">No registrations yet</p>
+              <p className="text-stone-400 text-sm mt-1 font-quick">Registrations will appear here once people sign up.</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between mb-4">
+                <p className="text-sm font-quick text-stone-500">
+                  <span className="font-semibold text-stone-700">{registrations.length}</span> registration{registrations.length !== 1 ? 's' : ''}
+                  {' · '}
+                  <span className="font-semibold text-sage-700">{registrations.filter(r => r.paymentStatus === 'paid').length} paid</span>
+                </p>
+              </div>
+              {registrations.map(reg => (
+                <div key={reg.id} className="bg-white rounded-[16px] border border-stone-200/70 shadow-sm p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex-1 min-w-0">
+                      <p className="font-semibold font-quick text-stone-800 truncate">{reg.name}</p>
+                      <p className="text-sm text-stone-500 font-quick truncate">{reg.email}</p>
+                      {reg.phone && <p className="text-sm text-stone-400 font-quick">{reg.phone}</p>}
+                    </div>
+                    <div className="text-right flex-shrink-0">
+                      <p className="text-sm font-bold font-quick text-wood-dark">${(reg.amount / 100).toFixed(2)}</p>
+                      <p className="text-xs text-stone-400 font-quick">{reg.tierLabel}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 mt-3 pt-3 border-t border-stone-100">
+                    <span className={`text-xs font-bold font-quick px-2.5 py-0.5 rounded-full ${
+                      reg.paymentStatus === 'paid'
+                        ? 'bg-sage-100 text-sage-700'
+                        : 'bg-amber-100 text-amber-700'
+                    }`}>
+                      {reg.paymentStatus === 'paid' ? 'Paid' : 'Pending'}
+                    </span>
+                    <span className="text-xs text-stone-400 font-quick ml-auto">
+                      {new Date(reg.registeredAt).toLocaleString()}
+                    </span>
+                  </div>
+                  {reg.notes && (
+                    <p className="text-xs text-stone-500 font-quick mt-2 italic">{reg.notes}</p>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>,
+    document.body
+  )
+}
+
 // ── Event List ────────────────────────────────────────────────────────────────
 
-function EventList({ events, onNew, onEdit, onDelete, onTogglePublish }: {
+function EventList({ events, onNew, onEdit, onDelete, onTogglePublish, onViewRegistrations }: {
   events: AcademyEvent[]
   onNew: () => void
   onEdit: (event: AcademyEvent) => void
   onDelete: (event: AcademyEvent) => void
   onTogglePublish: (event: AcademyEvent) => void
+  onViewRegistrations: (event: AcademyEvent) => void
 }) {
   function eventCatLabel(event: AcademyEvent) {
     const cat = categorizeEvent(event)
@@ -904,6 +1163,10 @@ function EventList({ events, onNew, onEdit, onDelete, onTogglePublish }: {
                     <button onClick={() => onEdit(event)}
                       className="text-xs font-quick font-semibold text-stone-500 hover:text-sage-700 transition px-3 py-1.5 rounded-lg hover:bg-stone-50 cursor-pointer">
                       Edit
+                    </button>
+                    <button onClick={() => onViewRegistrations(event)}
+                      className="text-xs font-quick font-semibold text-stone-500 hover:text-sage-700 transition px-3 py-1.5 rounded-lg hover:bg-stone-50 cursor-pointer">
+                      Registrations
                     </button>
                     <button onClick={() => onDelete(event)}
                       className="text-xs font-quick font-semibold text-stone-400 hover:text-rose-600 transition px-3 py-1.5 rounded-lg hover:bg-rose-50 cursor-pointer">
@@ -4385,6 +4648,7 @@ export default function Admin() {
   const [events, setEvents] = useState<AcademyEvent[]>([])
   const [editing, setEditing] = useState<Partial<AcademyEvent> | null>(null)
   const [deleting, setDeleting] = useState<AcademyEvent | null>(null)
+  const [viewingRegsEvent, setViewingRegsEvent] = useState<AcademyEvent | null>(null)
 
   useEffect(() => {
     return onAuthStateChanged(auth, async u => {
@@ -4589,6 +4853,7 @@ export default function Admin() {
               onEdit={setEditing}
               onDelete={setDeleting}
               onTogglePublish={handleTogglePublish}
+              onViewRegistrations={setViewingRegsEvent}
             />
           )
         ) : activeTab === 'classes' ? (
@@ -4636,6 +4901,13 @@ export default function Admin() {
             </div>
           </div>
         </div>
+      )}
+
+      {viewingRegsEvent && (
+        <EventRegistrationsModal
+          event={viewingRegsEvent}
+          onClose={() => setViewingRegsEvent(null)}
+        />
       )}
     </div>
   )
