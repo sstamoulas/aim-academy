@@ -83,18 +83,24 @@ test.describe('Public pages', () => {
     await page.goto('/')
     await page.waitForLoadState('domcontentloaded')
 
-    // Wait up to 5s for a Read more button — reviews may need a moment to load from Firestore
+    // Wait for the first Read more button to appear (long review is order:0 = active slide)
     const readMore = page.getByRole('button', { name: 'Read more' }).first()
     const appeared = await readMore.isVisible({ timeout: 5000 }).catch(() => false)
 
     // If no long reviews exist in this environment's DB, skip gracefully
     if (!appeared) return
 
+    // Scroll into view and pause so the video captures the initial state
+    await readMore.scrollIntoViewIfNeeded()
+    await page.waitForTimeout(1500)
+
     // Capture the quote paragraph text before expanding
     const quotePara = page.locator('p').filter({ has: page.getByRole('button', { name: 'Read more' }) }).first()
     const quoteBefore = await quotePara.innerText()
 
+    // Click and pause so the video captures the expanded state
     await readMore.click()
+    await page.waitForTimeout(1500)
 
     // Button label should now say "Read less"
     await expect(page.getByRole('button', { name: 'Read less' }).first()).toBeVisible()
@@ -104,8 +110,9 @@ test.describe('Public pages', () => {
     const quoteAfter = await quoteParaAfter.innerText()
     expect(quoteAfter.length).toBeGreaterThan(quoteBefore.length)
 
-    // Clicking Read less should collapse again
+    // Click Read less and pause so the video captures the collapsed state
     await page.getByRole('button', { name: 'Read less' }).first().click()
+    await page.waitForTimeout(1500)
     await expect(page.getByRole('button', { name: 'Read more' }).first()).toBeVisible()
   })
 
