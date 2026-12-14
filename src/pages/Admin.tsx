@@ -877,7 +877,7 @@ function EventForm({ initial, onSave, onCancel }: {
         <div>
           <h3 className="font-kids text-xl text-wood-dark">Registration Form</h3>
           <p className="text-sm text-stone-400 font-quick mt-1">
-            Add custom questions shown to attendees before checkout. Name and email are always collected.
+            Optional extra questions appended after the standard form (parent info, children details, emergency contact, waivers, and signature are always collected).
           </p>
         </div>
         <FormFieldsBuilder fields={form.formFields ?? []} onChange={v => set('formFields', v)} />
@@ -2892,8 +2892,10 @@ function ContentTab() {
   const [profiles, setProfiles] = useState<TeacherProfile[]>([])
   const [profilesLoading, setProfilesLoading] = useState(true)
   const [editingProfile, setEditingProfile] = useState<UserRecord | null>(null)
-  const [profileForm, setProfileForm] = useState({ bio: '', schoolEmail: '', visibility: 'internal' as TeacherProfile['visibility'] })
+  const [editingStandalone, setEditingStandalone] = useState<TeacherProfile | 'new' | null>(null)
+  const [profileForm, setProfileForm] = useState({ displayName: '', role: '', bio: '', schoolEmail: '', visibility: 'internal' as TeacherProfile['visibility'] })
   const [savingProfile, setSavingProfile] = useState(false)
+  const [deletingProfileId, setDeletingProfileId] = useState<string | null>(null)
 
   useEffect(() => { loadPrograms() }, [])
   useEffect(() => { loadAchievements() }, [])
@@ -3072,6 +3074,7 @@ function ContentTab() {
     const data: Omit<TeacherProfile, 'id'> = {
       uid: editingProfile.uid,
       displayName: editingProfile.displayName,
+      role: profileForm.role || undefined,
       bio: profileForm.bio,
       schoolEmail: profileForm.schoolEmail,
       visibility: profileForm.visibility,
@@ -3092,11 +3095,61 @@ function ContentTab() {
   function openProfileEditor(teacher: UserRecord) {
     const existing = profiles.find(p => p.uid === teacher.uid)
     setProfileForm({
+      displayName: teacher.displayName,
+      role: existing?.role ?? '',
       bio: existing?.bio ?? '',
       schoolEmail: existing?.schoolEmail ?? teacher.email,
       visibility: existing?.visibility ?? 'internal',
     })
     setEditingProfile(teacher)
+  }
+
+  function openStandaloneEditor(profile?: TeacherProfile) {
+    setProfileForm({
+      displayName: profile?.displayName ?? '',
+      role: profile?.role ?? '',
+      bio: profile?.bio ?? '',
+      schoolEmail: profile?.schoolEmail ?? '',
+      visibility: profile?.visibility ?? 'public',
+    })
+    setEditingStandalone(profile ?? 'new')
+  }
+
+  async function saveStandaloneProfile() {
+    setSavingProfile(true)
+    const now = new Date().toISOString()
+    const isNew = editingStandalone === 'new'
+    const existing = isNew ? null : (editingStandalone as TeacherProfile)
+    const docId = isNew
+      ? 'teacher-' + profileForm.displayName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+      : existing!.id
+    const data: Omit<TeacherProfile, 'id'> = {
+      uid: docId,
+      displayName: profileForm.displayName,
+      role: profileForm.role || undefined,
+      bio: profileForm.bio,
+      schoolEmail: profileForm.schoolEmail,
+      visibility: profileForm.visibility,
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
+    }
+    await setDoc(doc(db, 'teacherProfiles', docId), data)
+    const saved: TeacherProfile = { id: docId, ...data }
+    setProfiles(prev => {
+      const idx = prev.findIndex(p => p.id === docId)
+      if (idx >= 0) { const next = [...prev]; next[idx] = saved; return next }
+      return [...prev, saved]
+    })
+    setSavingProfile(false)
+    setEditingStandalone(null)
+  }
+
+  async function deleteStandaloneProfile(id: string) {
+    if (!window.confirm('Delete this teacher profile?')) return
+    setDeletingProfileId(id)
+    await deleteDoc(doc(db, 'teacherProfiles', id))
+    setProfiles(prev => prev.filter(p => p.id !== id))
+    setDeletingProfileId(null)
   }
 
   const inputCls = 'w-full rounded-xl border border-stone-200 bg-stone-50 px-4 py-3 text-stone-800 text-sm focus:outline-none focus:ring-2 focus:ring-sage-400 transition'
@@ -3509,22 +3562,46 @@ function ContentTab() {
         <div className="space-y-4">
           {profilesLoading ? (
             <div className="flex justify-center py-12"><div className="w-8 h-8 border-4 border-sage-200 border-t-sage-600 rounded-full animate-spin" /></div>
-          ) : editingProfile ? (
+          ) : editingProfile || editingStandalone ? (
             /* ── Profile editor ── */
             <div className="bg-white rounded-[24px] border border-stone-200/70 shadow-sm p-6 space-y-5">
               <div className="flex items-center gap-3">
-                <button onClick={() => setEditingProfile(null)} className="text-sm font-quick font-semibold text-stone-500 hover:text-sage-700 transition">← Back</button>
-                <h3 className="font-kids text-xl text-wood-dark">{editingProfile.displayName}</h3>
+                <button onClick={() => { setEditingProfile(null); setEditingStandalone(null) }} className="text-sm font-quick font-semibold text-stone-500 hover:text-sage-700 transition">← Back</button>
+                <h3 className="font-kids text-xl text-wood-dark">
+                  {editingProfile ? editingProfile.displayName : editingStandalone === 'new' ? 'New Teacher Profile' : (editingStandalone as TeacherProfile).displayName}
+                </h3>
               </div>
-              <div className="text-sm text-stone-500 font-quick">
-                Assigned class: <span className="font-semibold text-stone-700">
-                  {teacherClasses.filter(c => c.teacherUid === editingProfile.uid).map(c => c.name).join(', ') || 'None'}
-                </span>
+              {editingProfile && (
+                <div className="text-sm text-stone-500 font-quick">
+                  Assigned class: <span className="font-semibold text-stone-700">
+                    {teacherClasses.filter(c => c.teacherUid === editingProfile.uid).map(c => c.name).join(', ') || 'None'}
+                  </span>
+                </div>
+              )}
+              {editingStandalone && (
+                <div>
+                  <label className={labelCls}>Display Name</label>
+                  <input
+                    value={profileForm.displayName}
+                    onChange={e => setProfileForm(f => ({ ...f, displayName: e.target.value }))}
+                    placeholder="e.g. Ustadha Sarah"
+                    className={inputCls}
+                  />
+                </div>
+              )}
+              <div>
+                <label className={labelCls}>Role / Title</label>
+                <input
+                  value={profileForm.role}
+                  onChange={e => setProfileForm(f => ({ ...f, role: e.target.value }))}
+                  placeholder="e.g. Boys' Quran & Islamic Studies Teacher"
+                  className={inputCls}
+                />
               </div>
               <div>
                 <label className={labelCls}>Bio</label>
                 <textarea
-                  rows={4}
+                  rows={5}
                   value={profileForm.bio}
                   onChange={e => setProfileForm(f => ({ ...f, bio: e.target.value }))}
                   placeholder="A short bio shown to parents and/or on the public website…"
@@ -3554,56 +3631,107 @@ function ContentTab() {
                 </select>
               </div>
               <div className="flex gap-3 pt-1">
-                <button onClick={saveProfile} disabled={savingProfile}
+                <button
+                  onClick={editingProfile ? saveProfile : saveStandaloneProfile}
+                  disabled={savingProfile}
                   className="flex-1 bg-sage-600 hover:bg-sage-700 text-white font-bold font-quick py-3 rounded-full shadow transition disabled:opacity-60">
                   {savingProfile ? 'Saving…' : 'Save Profile'}
                 </button>
-                <button onClick={() => setEditingProfile(null)}
+                <button onClick={() => { setEditingProfile(null); setEditingStandalone(null) }}
                   className="px-6 py-3 rounded-full border border-stone-200 text-stone-600 font-semibold font-quick text-sm hover:bg-stone-50 transition">
                   Cancel
                 </button>
               </div>
             </div>
-          ) : teachers.length === 0 ? (
-            <div className="bg-stone-50 rounded-2xl border border-stone-200 p-8 text-center text-stone-400 font-quick text-sm">
-              No teachers found. Add teachers in the Users tab first.
-            </div>
           ) : (
-            /* ── Teacher list ── */
-            <div className="space-y-3">
-              {teachers.map(teacher => {
-                const profile = profiles.find(p => p.uid === teacher.uid)
-                const assignedClasses = teacherClasses.filter(c => c.teacherUid === teacher.uid)
-                const visibilityLabel = profile?.visibility === 'public' ? 'Public' : profile?.visibility === 'parents' ? 'Parents' : profile ? 'Internal' : null
-                const visibilityColor = profile?.visibility === 'public' ? 'bg-sage-100 text-sage-700' : profile?.visibility === 'parents' ? 'bg-sky-100 text-sky-700' : 'bg-stone-100 text-stone-500'
-                return (
-                  <div key={teacher.uid} className="bg-white rounded-[20px] border border-stone-200/70 shadow-sm px-5 py-4 flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-full bg-sage-100 flex items-center justify-center font-bold text-sage-700 font-quick text-base flex-shrink-0">
-                      {(teacher.displayName || teacher.email)[0].toUpperCase()}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="font-semibold text-stone-800 font-quick text-sm">{teacher.displayName || teacher.email}</div>
-                      <div className="text-xs text-stone-400 font-quick">
-                        {assignedClasses.length > 0 ? assignedClasses.map(c => c.name).join(', ') : 'No class assigned'}
+            <div className="space-y-6">
+              {/* ── Teacher auth accounts ── */}
+              {teachers.length > 0 && (
+                <div className="space-y-3">
+                  <p className="text-xs font-bold uppercase tracking-widest text-stone-400 font-quick">Teacher Accounts</p>
+                  {teachers.map(teacher => {
+                    const profile = profiles.find(p => p.uid === teacher.uid)
+                    const assignedClasses = teacherClasses.filter(c => c.teacherUid === teacher.uid)
+                    const visibilityLabel = profile?.visibility === 'public' ? 'Public' : profile?.visibility === 'parents' ? 'Parents' : profile ? 'Internal' : null
+                    const visibilityColor = profile?.visibility === 'public' ? 'bg-sage-100 text-sage-700' : profile?.visibility === 'parents' ? 'bg-sky-100 text-sky-700' : 'bg-stone-100 text-stone-500'
+                    return (
+                      <div key={teacher.uid} className="bg-white rounded-[20px] border border-stone-200/70 shadow-sm px-5 py-4 flex items-center gap-4">
+                        <div className="w-10 h-10 rounded-full bg-sage-100 flex items-center justify-center font-bold text-sage-700 font-quick text-base flex-shrink-0">
+                          {(teacher.displayName || teacher.email)[0].toUpperCase()}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="font-semibold text-stone-800 font-quick text-sm">{teacher.displayName || teacher.email}</div>
+                          <div className="text-xs text-stone-400 font-quick">
+                            {assignedClasses.length > 0 ? assignedClasses.map(c => c.name).join(', ') : 'No class assigned'}
+                          </div>
+                          {profile?.role && <div className="text-xs text-teal-600 font-quick font-semibold mt-0.5">{profile.role}</div>}
+                          {profile?.bio && <div className="text-xs text-stone-500 font-quick mt-0.5 line-clamp-1">{profile.bio}</div>}
+                        </div>
+                        <div className="flex items-center gap-2 flex-shrink-0">
+                          {visibilityLabel ? (
+                            <span className={`text-xs font-bold font-quick px-2.5 py-1 rounded-full ${visibilityColor}`}>{visibilityLabel}</span>
+                          ) : (
+                            <span className="text-xs text-stone-400 font-quick italic">No profile</span>
+                          )}
+                          <button onClick={() => openProfileEditor(teacher)}
+                            className="text-xs font-semibold font-quick text-sage-600 hover:text-sage-800 border border-sage-200 hover:border-sage-400 px-3 py-1.5 rounded-full transition">
+                            {profile ? 'Edit' : 'Create'}
+                          </button>
+                        </div>
                       </div>
-                      {profile?.bio && (
-                        <div className="text-xs text-stone-500 font-quick mt-0.5 line-clamp-1">{profile.bio}</div>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2 flex-shrink-0">
-                      {visibilityLabel ? (
-                        <span className={`text-xs font-bold font-quick px-2.5 py-1 rounded-full ${visibilityColor}`}>{visibilityLabel}</span>
-                      ) : (
-                        <span className="text-xs text-stone-400 font-quick italic">No profile</span>
-                      )}
-                      <button onClick={() => openProfileEditor(teacher)}
+                    )
+                  })}
+                </div>
+              )}
+
+              {/* ── Standalone profiles (not linked to auth users) ── */}
+              {(() => {
+                const teacherUids = new Set(teachers.map(t => t.uid))
+                const standalone = profiles.filter(p => !teacherUids.has(p.uid))
+                return (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs font-bold uppercase tracking-widest text-stone-400 font-quick">Public Profiles</p>
+                      <button onClick={() => openStandaloneEditor()}
                         className="text-xs font-semibold font-quick text-sage-600 hover:text-sage-800 border border-sage-200 hover:border-sage-400 px-3 py-1.5 rounded-full transition">
-                        {profile ? 'Edit' : 'Create'}
+                        + New Profile
                       </button>
                     </div>
+                    {standalone.length === 0 ? (
+                      <div className="bg-stone-50 rounded-2xl border border-dashed border-stone-200 p-6 text-center text-stone-400 font-quick text-sm">
+                        No standalone profiles yet. Add teachers who don't have login accounts here.
+                      </div>
+                    ) : standalone.map(profile => {
+                      const visibilityLabel = profile.visibility === 'public' ? 'Public' : profile.visibility === 'parents' ? 'Parents' : 'Internal'
+                      const visibilityColor = profile.visibility === 'public' ? 'bg-sage-100 text-sage-700' : profile.visibility === 'parents' ? 'bg-sky-100 text-sky-700' : 'bg-stone-100 text-stone-500'
+                      return (
+                        <div key={profile.id} className="bg-white rounded-[20px] border border-stone-200/70 shadow-sm px-5 py-4 flex items-center gap-4">
+                          <div className="w-10 h-10 rounded-full bg-wood/10 flex items-center justify-center font-bold text-wood font-quick text-base flex-shrink-0">
+                            {profile.displayName.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="font-semibold text-stone-800 font-quick text-sm">{profile.displayName}</div>
+                            {profile.role && <div className="text-xs text-teal-600 font-quick font-semibold mt-0.5">{profile.role}</div>}
+                            {profile.bio && <div className="text-xs text-stone-500 font-quick mt-0.5 line-clamp-1">{profile.bio}</div>}
+                          </div>
+                          <div className="flex items-center gap-2 flex-shrink-0">
+                            <span className={`text-xs font-bold font-quick px-2.5 py-1 rounded-full ${visibilityColor}`}>{visibilityLabel}</span>
+                            <button onClick={() => openStandaloneEditor(profile)}
+                              className="text-xs font-semibold font-quick text-sage-600 hover:text-sage-800 border border-sage-200 hover:border-sage-400 px-3 py-1.5 rounded-full transition">
+                              Edit
+                            </button>
+                            <button onClick={() => deleteStandaloneProfile(profile.id)}
+                              disabled={deletingProfileId === profile.id}
+                              className="text-xs font-semibold font-quick text-rose-500 hover:text-rose-700 border border-rose-200 hover:border-rose-400 px-3 py-1.5 rounded-full transition disabled:opacity-50">
+                              {deletingProfileId === profile.id ? '…' : 'Delete'}
+                            </button>
+                          </div>
+                        </div>
+                      )
+                    })}
                   </div>
                 )
-              })}
+              })()}
             </div>
           )}
         </div>
