@@ -480,7 +480,10 @@ export default function ForestCanopy() {
                               <div className="w-12 h-12 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center font-bold text-white font-kids text-lg flex-shrink-0">
                                 {initials}
                               </div>
-                              <h3 className="font-kids text-lg text-white leading-tight">{profile.displayName}</h3>
+                              <div>
+                                <h3 className="font-kids text-lg text-white leading-tight">{profile.displayName}</h3>
+                                {profile.role && <p className="text-xs font-quick font-semibold text-amber-200 mt-0.5">{profile.role}</p>}
+                              </div>
                             </div>
                             <div className="px-5 py-4 space-y-2">
                               {profile.bio

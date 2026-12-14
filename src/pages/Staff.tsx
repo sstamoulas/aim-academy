@@ -73,6 +73,9 @@ export default function Staff() {
                       </div>
                       <div>
                         <h2 className="font-kids text-xl text-white leading-tight">{profile.displayName}</h2>
+                        {profile.role && (
+                          <p className="text-xs font-quick font-semibold text-amber-200 mt-0.5">{profile.role}</p>
+                        )}
                         {classes.length > 0 && (
                           <div className="flex flex-wrap gap-1.5 mt-1.5">
                             {classes.map(cls => (

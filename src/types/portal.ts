@@ -254,6 +254,7 @@ export interface TeacherProfile {
   id: string           // Firestore doc ID — same as uid
   uid: string
   displayName: string  // denormalized from user record
+  role?: string        // e.g. "Boys' Quran & Islamic Studies Teacher"
   bio: string
   schoolEmail: string  // school-facing contact email
   visibility: TeacherProfileVisibility
