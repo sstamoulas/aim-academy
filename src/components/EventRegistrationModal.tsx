@@ -75,6 +75,13 @@ function todayISO() {
   return new Date().toISOString().split('T')[0]
 }
 
+function formatPhone(raw: string): string {
+  const digits = raw.replace(/\D/g, '').slice(0, 10)
+  if (digits.length <= 3) return digits
+  if (digits.length <= 6) return `(${digits.slice(0, 3)}) ${digits.slice(3)}`
+  return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`
+}
+
 function emptyChild(): ChildData {
   return { name: '', dob: '', age: '', allergies: '', epipen: 'No', epipenDetails: '', other: '' }
 }
@@ -450,7 +457,7 @@ export default function EventRegistrationModal({
                       name="parentPhone"
                       required
                       value={formData.parentPhone}
-                      onChange={e => setField('parentPhone', e.target.value)}
+                      onChange={e => setField('parentPhone', formatPhone(e.target.value))}
                       placeholder="(555) 000-0000"
                       className={INPUT_CLASS}
                     />
@@ -548,7 +555,7 @@ export default function EventRegistrationModal({
                       name="emergencyPhone"
                       required
                       value={formData.emergencyPhone}
-                      onChange={e => setField('emergencyPhone', e.target.value)}
+                      onChange={e => setField('emergencyPhone', formatPhone(e.target.value))}
                       placeholder="(555) 000-0000"
                       className={INPUT_CLASS}
                     />
