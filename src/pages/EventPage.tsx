@@ -294,36 +294,36 @@ export default function EventPage({ slug }: { slug: string }) {
             const activeTierId = selectedTierId ?? tiers[0].id
             const selectedTier = tiers.find(t => t.id === activeTierId) ?? tiers[0]
             const cols = tiers.length === 1 ? 'grid-cols-1' : tiers.length === 2 ? 'grid-cols-2' : 'grid-cols-3'
+            const compact = tiers.length === 3
             return (
-              <div className="bg-white rounded-[28px] shadow-sm border border-stone-200/70 p-8 mb-6">
+              <div className="bg-white rounded-[28px] shadow-sm border border-stone-200/70 p-6 sm:p-8 mb-6">
                 <h2 className="font-kids text-2xl text-wood-dark mb-5">Registration</h2>
 
                 {/* Tier cards */}
-                <div className={`grid ${cols} gap-3 mb-6`}>
+                <div className={`grid ${cols} gap-2 sm:gap-3 mb-6`}>
                   {tiers.map(tier => {
                     const selected = tier.id === activeTierId
+                    // Show sublabel if present, otherwise model label — never both
+                    const note = tier.sublabel ?? (tier.model ? PRICING_MODEL_LABELS[tier.model] : null)
                     return (
                       <button
                         key={tier.id}
                         type="button"
                         onClick={() => setSelectedTierId(tier.id)}
-                        className={`rounded-2xl border-2 p-4 text-left transition-all ${
+                        className={`rounded-2xl border-2 ${compact ? 'p-3' : 'p-4'} text-left transition-all ${
                           selected
                             ? 'border-sage-600 bg-sage-50 shadow-sm'
                             : 'border-stone-200 hover:border-sage-300 hover:bg-stone-50'
                         }`}
                       >
-                        <div className={`text-xs font-bold uppercase tracking-widest font-quick mb-2 ${selected ? 'text-sage-600' : 'text-stone-400'}`}>
-                          {selected && <span className="mr-1">✓</span>}{tier.label}
+                        <div className={`${compact ? 'text-[10px]' : 'text-xs'} font-bold uppercase tracking-widest font-quick mb-1.5 leading-tight ${selected ? 'text-sage-600' : 'text-stone-400'}`}>
+                          {selected && <span className="mr-0.5">✓</span>}{tier.label}
                         </div>
-                        <div className="font-kids text-2xl text-wood-dark">
+                        <div className={`font-kids ${compact ? 'text-xl' : 'text-2xl'} text-wood-dark`}>
                           ${(tier.amount / 100).toFixed(2)}
                         </div>
-                        {tier.model && (
-                          <div className="text-xs text-sage-600 font-quick font-semibold mt-1">{PRICING_MODEL_LABELS[tier.model]}</div>
-                        )}
-                        {tier.sublabel && (
-                          <div className="text-xs text-stone-400 font-quick mt-0.5">{tier.sublabel}</div>
+                        {note && (
+                          <div className="text-[10px] text-stone-400 font-quick mt-1 leading-tight">{note}</div>
                         )}
                       </button>
                     )
