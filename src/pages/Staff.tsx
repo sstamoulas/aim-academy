@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { collection, getDocs, query, where } from 'firebase/firestore'
-import { onAuthStateChanged, type User } from 'firebase/auth'
+import { onAuthStateChanged } from 'firebase/auth'
 import { db, auth } from '../firebase'
 import type { TeacherProfile, AcademyClass } from '../types/portal'
 import SiteHeader from '../components/SiteHeader'
@@ -12,27 +12,26 @@ interface StaffEntry {
 }
 
 export default function Staff() {
-  const [user, setUser] = useState<User | null | 'loading'>('loading')
   const [staff, setStaff] = useState<StaffEntry[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, u => setUser(u))
-    return unsub
-  }, [])
-
-  useEffect(() => {
-    if (user === 'loading' || user === null) {
-      setLoading(false)
-      return
-    }
-    async function load() {
+    // Wait for auth to resolve so we know if we can read classes
+    const unsub = onAuthStateChanged(auth, async user => {
       try {
-        const [profilesSnap, classesSnap] = await Promise.all([
-          getDocs(query(collection(db, 'teacherProfiles'), where('visibility', '==', 'public'))),
-          getDocs(collection(db, 'classes')),
-        ])
-        const allClasses = classesSnap.docs.map(d => ({ id: d.id, ...d.data() } as AcademyClass))
+        const profilesSnap = await getDocs(
+          query(collection(db, 'teacherProfiles'), where('visibility', '==', 'public'))
+        )
+
+        // Classes require auth — only load if signed in
+        let allClasses: AcademyClass[] = []
+        if (user) {
+          try {
+            const classesSnap = await getDocs(collection(db, 'classes'))
+            allClasses = classesSnap.docs.map(d => ({ id: d.id, ...d.data() } as AcademyClass))
+          } catch { /* ignore if classes can't be read */ }
+        }
+
         const entries: StaffEntry[] = profilesSnap.docs.map(d => {
           const profile = { id: d.id, ...d.data() } as TeacherProfile
           return { profile, classes: allClasses.filter(c => c.teacherUid === profile.uid) }
@@ -40,9 +39,9 @@ export default function Staff() {
         setStaff(entries)
       } catch { /* silent */ }
       setLoading(false)
-    }
-    load()
-  }, [user])
+    })
+    return unsub
+  }, [])
 
   return (
     <div className="min-h-screen bg-[#FAF7F2] flex flex-col">
@@ -62,21 +61,9 @@ export default function Staff() {
 
         {/* Cards */}
         <div className="max-w-4xl mx-auto px-6 py-16">
-          {user === 'loading' || loading ? (
+          {loading ? (
             <div className="flex justify-center py-20">
               <div className="w-10 h-10 border-4 border-sage-200 border-t-sage-600 rounded-full animate-spin" />
-            </div>
-          ) : user === null ? (
-            <div className="bg-white rounded-[28px] border border-stone-200 p-16 text-center shadow-sm">
-              <div className="text-4xl mb-4">🔒</div>
-              <p className="font-kids text-2xl text-stone-700 mb-2">Log in to view teacher profiles</p>
-              <p className="text-stone-400 font-quick text-sm mb-6">This page is available to registered families.</p>
-              <a
-                href="/login"
-                className="inline-block bg-wood text-white font-bold font-quick px-8 py-3 rounded-full shadow hover:brightness-95 transition"
-              >
-                Log In
-              </a>
             </div>
           ) : staff.length === 0 ? (
             <div className="bg-white rounded-[28px] border border-stone-200 p-16 text-center shadow-sm">
