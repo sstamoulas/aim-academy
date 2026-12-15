@@ -544,6 +544,9 @@ export default function ForestCanopy() {
                     <a href="#dc-achievements" onClick={() => setActiveTab('safety')} className="flex items-center gap-3 px-4 py-2.5 text-sm text-stone-600 hover:bg-sage-50 hover:text-sage-700 transition-colors">
                       <span className="text-base">🏆</span> Achievements
                     </a>
+                    <a href="/staff" className="flex items-center gap-3 px-4 py-2.5 text-sm text-stone-600 hover:bg-sage-50 hover:text-sage-700 transition-colors">
+                      <span className="text-base">👩‍🏫</span> Our Teachers
+                    </a>
                   </div>
                 </div>
               </div>
