@@ -980,11 +980,12 @@ function EventRegistrationsModal({ event, onClose }: { event: AcademyEvent; onCl
         const snap = await getDocs(
           query(
             collection(db, 'eventRegistrations'),
-            where('eventId', '==', event.id),
-            orderBy('registeredAt', 'desc')
+            where('eventId', '==', event.id)
           )
         )
-        setRegistrations(snap.docs.map(d => ({ id: d.id, ...d.data() } as EventRegistration)))
+        const docs = snap.docs.map(d => ({ id: d.id, ...d.data() } as EventRegistration))
+        docs.sort((a, b) => b.registeredAt.localeCompare(a.registeredAt))
+        setRegistrations(docs)
       } catch {
         // ignore
       }
