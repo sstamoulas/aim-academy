@@ -485,19 +485,24 @@ export default function EventRegistrationModal({
               {/* ── Number of Children ── */}
               <div className="bg-white rounded-2xl border border-stone-200 p-5 mb-4">
                 <p className={SECTION_TITLE_CLASS}>Number of Children Registering</p>
-                <div>
-                  <label className={LABEL_CLASS}>
-                    How many children? <span className="text-rose-500">*</span>
-                  </label>
-                  <select
-                    value={formData.numChildren}
-                    onChange={e => handleNumChildrenChange(Number(e.target.value))}
-                    className={INPUT_CLASS}
-                  >
-                    <option value={1}>1 child</option>
-                    <option value={2}>2 children</option>
-                    <option value={3}>3 children</option>
-                  </select>
+                <div className="flex gap-2">
+                  {[1, 2, 3].map(n => {
+                    const selected = formData.numChildren === n
+                    return (
+                      <button
+                        key={n}
+                        type="button"
+                        onClick={() => handleNumChildrenChange(n)}
+                        className={`flex-1 rounded-2xl border-2 py-3 font-quick font-semibold text-sm transition ${
+                          selected
+                            ? 'border-teal-600 bg-teal-50 text-teal-700'
+                            : 'border-stone-200 text-stone-500 hover:border-stone-300'
+                        }`}
+                      >
+                        {n} {n === 1 ? 'Child' : 'Children'}
+                      </button>
+                    )
+                  })}
                 </div>
               </div>
 
