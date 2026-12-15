@@ -159,6 +159,7 @@ function ChildBox({
           </label>
           <input
             type="text"
+            name={`child-name-${index}`}
             required
             value={data.name}
             onChange={e => set('name', e.target.value)}
@@ -175,6 +176,7 @@ function ChildBox({
             </label>
             <input
               type="date"
+              name={`child-dob-${index}`}
               required
               value={data.dob}
               onChange={e => set('dob', e.target.value)}
@@ -189,6 +191,7 @@ function ChildBox({
             </label>
             <input
               type="text"
+              name={`child-age-${index}`}
               required
               value={data.age}
               onChange={e => set('age', e.target.value)}
@@ -208,6 +211,7 @@ function ChildBox({
             Please enter 'None' if no known allergies or medical conditions.
           </p>
           <textarea
+            name={`child-allergies-${index}`}
             required
             value={data.allergies}
             onChange={e => set('allergies', e.target.value)}
@@ -429,6 +433,7 @@ export default function EventRegistrationModal({
                     </label>
                     <input
                       type="text"
+                      name="parentName"
                       required
                       value={formData.parentName}
                       onChange={e => setField('parentName', e.target.value)}
@@ -442,6 +447,7 @@ export default function EventRegistrationModal({
                     </label>
                     <input
                       type="tel"
+                      name="parentPhone"
                       required
                       value={formData.parentPhone}
                       onChange={e => setField('parentPhone', e.target.value)}
@@ -455,6 +461,7 @@ export default function EventRegistrationModal({
                     </label>
                     <input
                       type="email"
+                      name="parentEmail"
                       required
                       value={formData.parentEmail}
                       onChange={e => setField('parentEmail', e.target.value)}
@@ -487,14 +494,13 @@ export default function EventRegistrationModal({
               {/* ── Child Information ── */}
               <div className="bg-white rounded-2xl border border-stone-200 p-5 mb-4">
                 <p className={SECTION_TITLE_CLASS}>Child Information</p>
-                {[0, 1, 2].map(i => (
-                  <div key={i} style={{ display: i < formData.numChildren ? 'block' : 'none' }}>
-                    <ChildBox
-                      index={i}
-                      data={formData.children[i]}
-                      onChange={updated => setChildField(i, updated)}
-                    />
-                  </div>
+                {[0, 1, 2].filter(i => i < formData.numChildren).map(i => (
+                  <ChildBox
+                    key={i}
+                    index={i}
+                    data={formData.children[i]}
+                    onChange={updated => setChildField(i, updated)}
+                  />
                 ))}
               </div>
 
@@ -508,6 +514,7 @@ export default function EventRegistrationModal({
                     </label>
                     <input
                       type="text"
+                      name="emergencyName"
                       required
                       value={formData.emergencyName}
                       onChange={e => setField('emergencyName', e.target.value)}
@@ -524,6 +531,7 @@ export default function EventRegistrationModal({
                     </label>
                     <input
                       type="text"
+                      name="emergencyRelationship"
                       required
                       value={formData.emergencyRelationship}
                       onChange={e => setField('emergencyRelationship', e.target.value)}
@@ -537,6 +545,7 @@ export default function EventRegistrationModal({
                     </label>
                     <input
                       type="tel"
+                      name="emergencyPhone"
                       required
                       value={formData.emergencyPhone}
                       onChange={e => setField('emergencyPhone', e.target.value)}
@@ -556,6 +565,7 @@ export default function EventRegistrationModal({
                       Names of All Authorized Adults <span className="text-rose-500">*</span>
                     </label>
                     <textarea
+                      name="authorizedPickup"
                       required
                       value={formData.authorizedPickup}
                       onChange={e => setField('authorizedPickup', e.target.value)}
@@ -695,6 +705,7 @@ export default function EventRegistrationModal({
                     </label>
                     <input
                       type="text"
+                      name="signatureName"
                       required
                       value={formData.signatureName}
                       onChange={e => setField('signatureName', e.target.value)}
