@@ -963,16 +963,33 @@ interface EventRegistration {
   amount: number
   name: string
   email: string
+  parentName?: string
+  parentEmail?: string
+  parentPhone?: string
   phone?: string
   notes?: string
   answers?: Record<string, string | boolean>
   registeredAt: string
-  paymentStatus: 'pending' | 'paid'
+  paymentStatus: 'pending' | 'paid' | 'zelle-pending'
+  paymentMethod?: 'stripe' | 'zelle'
+  confirmationCode?: string
 }
 
 function EventRegistrationsModal({ event, onClose }: { event: AcademyEvent; onClose: () => void }) {
   const [registrations, setRegistrations] = useState<EventRegistration[]>([])
   const [loading, setLoading] = useState(true)
+  const [markingPaid, setMarkingPaid] = useState<string | null>(null)
+
+  async function markAsPaid(regId: string) {
+    setMarkingPaid(regId)
+    try {
+      await updateDoc(doc(db, 'eventRegistrations', regId), { paymentStatus: 'paid' })
+      setRegistrations(prev => prev.map(r => r.id === regId ? { ...r, paymentStatus: 'paid' } : r))
+    } catch {
+      alert('Failed to update payment status.')
+    }
+    setMarkingPaid(null)
+  }
 
   useEffect(() => {
     async function load() {
@@ -1076,13 +1093,21 @@ function EventRegistrationsModal({ event, onClose }: { event: AcademyEvent; onCl
                   <span className="font-semibold text-sage-700">{registrations.filter(r => r.paymentStatus === 'paid').length} paid</span>
                 </p>
               </div>
-              {registrations.map(reg => (
+              {registrations.map(reg => {
+                const displayName = reg.parentName || reg.name || '—'
+                const displayEmail = reg.parentEmail || reg.email || ''
+                const displayPhone = reg.parentPhone || reg.phone || ''
+                const isPaid = reg.paymentStatus === 'paid'
+                return (
                 <div key={reg.id} className="bg-white rounded-[16px] border border-stone-200/70 shadow-sm p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex-1 min-w-0">
-                      <p className="font-semibold font-quick text-stone-800 truncate">{reg.name}</p>
-                      <p className="text-sm text-stone-500 font-quick truncate">{reg.email}</p>
-                      {reg.phone && <p className="text-sm text-stone-400 font-quick">{reg.phone}</p>}
+                      <p className="font-semibold font-quick text-stone-800 truncate">{displayName}</p>
+                      <p className="text-sm text-stone-500 font-quick truncate">{displayEmail}</p>
+                      {displayPhone && <p className="text-sm text-stone-400 font-quick">{displayPhone}</p>}
+                      {reg.confirmationCode && (
+                        <p className="text-xs font-mono font-bold text-teal-600 mt-0.5">#{reg.confirmationCode}</p>
+                      )}
                     </div>
                     <div className="text-right flex-shrink-0">
                       <p className="text-sm font-bold font-quick text-wood-dark">${(reg.amount / 100).toFixed(2)}</p>
@@ -1091,12 +1116,19 @@ function EventRegistrationsModal({ event, onClose }: { event: AcademyEvent; onCl
                   </div>
                   <div className="flex items-center gap-2 mt-3 pt-3 border-t border-stone-100">
                     <span className={`text-xs font-bold font-quick px-2.5 py-0.5 rounded-full ${
-                      reg.paymentStatus === 'paid'
-                        ? 'bg-sage-100 text-sage-700'
-                        : 'bg-amber-100 text-amber-700'
+                      isPaid ? 'bg-sage-100 text-sage-700' : 'bg-amber-100 text-amber-700'
                     }`}>
-                      {reg.paymentStatus === 'paid' ? 'Paid' : 'Pending'}
+                      {isPaid ? 'Paid' : reg.paymentStatus === 'zelle-pending' ? 'Zelle Pending' : 'Pending'}
                     </span>
+                    {!isPaid && (
+                      <button
+                        onClick={() => markAsPaid(reg.id)}
+                        disabled={markingPaid === reg.id}
+                        className="text-xs font-bold font-quick px-3 py-0.5 rounded-full bg-sage-600 text-white hover:bg-sage-700 transition disabled:opacity-50"
+                      >
+                        {markingPaid === reg.id ? '…' : 'Mark Paid'}
+                      </button>
+                    )}
                     <span className="text-xs text-stone-400 font-quick ml-auto">
                       {new Date(reg.registeredAt).toLocaleString()}
                     </span>
@@ -1105,7 +1137,8 @@ function EventRegistrationsModal({ event, onClose }: { event: AcademyEvent; onCl
                     <p className="text-xs text-stone-500 font-quick mt-2 italic">{reg.notes}</p>
                   )}
                 </div>
-              ))}
+                )
+              })}
             </div>
           )}
         </div>

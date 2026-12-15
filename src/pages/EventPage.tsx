@@ -168,7 +168,7 @@ export default function EventPage({ slug }: { slug: string }) {
   const [paymentOpen, setPaymentOpen] = useState(false)
   const [regFormOpen, setRegFormOpen] = useState(false)
   const [pendingRegId, setPendingRegId] = useState<string | null>(null)
-  const [zelleConfirm, setZelleConfirm] = useState<{ amount: number; tierLabel: string } | null>(null)
+  const [zelleConfirm, setZelleConfirm] = useState<{ amount: number; tierLabel: string; code: string } | null>(null)
 
   useEffect(() => {
     async function load() {
@@ -323,12 +323,14 @@ export default function EventPage({ slug }: { slug: string }) {
                   }}
                   onSubmit={async (data: EventRegistrationData) => {
                     const isZelle = event.paymentMethod === 'zelle'
+                    const confirmationCode = Math.random().toString(36).slice(2, 7).toUpperCase()
                     const docRef = await addDoc(collection(db, 'eventRegistrations'), {
                       eventId: event.id,
                       eventTitle: event.title,
                       tierId: selectedTier.id,
                       tierLabel: selectedTier.label,
                       amount: selectedTier.amount,
+                      confirmationCode,
                       ...data,
                       registeredAt: new Date().toISOString(),
                       paymentStatus: isZelle ? 'zelle-pending' : 'pending',
@@ -337,7 +339,7 @@ export default function EventPage({ slug }: { slug: string }) {
                     setPendingRegId(docRef.id)
                     setRegFormOpen(false)
                     if (isZelle) {
-                      setZelleConfirm({ amount: selectedTier.amount, tierLabel: selectedTier.label })
+                      setZelleConfirm({ amount: selectedTier.amount, tierLabel: selectedTier.label, code: confirmationCode })
                     } else {
                       setPaymentOpen(true)
                     }
@@ -360,11 +362,16 @@ export default function EventPage({ slug }: { slug: string }) {
                           <p className="font-kids text-4xl text-wood-dark">${(zelleConfirm.amount / 100).toFixed(2)}</p>
                           <p className="text-xs text-stone-500 font-quick mt-1">{zelleConfirm.tierLabel}</p>
                         </div>
+                        <div className="bg-teal-50 border border-teal-200 rounded-2xl p-4 text-center">
+                          <p className="text-xs font-bold uppercase tracking-widest text-teal-600 font-quick mb-1">Your Confirmation Code</p>
+                          <p className="font-mono font-bold text-3xl text-teal-800 tracking-widest">#{zelleConfirm.code}</p>
+                          <p className="text-xs text-teal-600 font-quick mt-1">Use this as your Zelle payment note</p>
+                        </div>
                         <div className="bg-white border border-stone-200 rounded-2xl p-4 space-y-2">
                           <p className="text-xs font-bold uppercase tracking-widest text-stone-400 font-quick">Pay via Zelle</p>
                           <p className="font-semibold text-stone-800 font-quick text-lg">{event.zelleContact || 'Contact us for Zelle details'}</p>
                           <p className="text-xs text-stone-500 font-quick leading-relaxed">
-                            Please use your name as the payment note. Your child's spot is reserved once payment is received.
+                            Send <strong>${(zelleConfirm.amount / 100).toFixed(2)}</strong> and include <strong>#{zelleConfirm.code}</strong> in the payment note so we can match your payment.
                           </p>
                         </div>
                         <p className="text-xs text-stone-400 font-quick text-center leading-relaxed">
