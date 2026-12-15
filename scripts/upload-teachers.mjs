@@ -6,7 +6,7 @@ import { initializeApp, getApps } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
 
 if (!getApps().length) {
-  initializeApp({ projectId: 'aim-academy-7fdae' })
+  initializeApp({ projectId: 'aim-academy-prod' })
 }
 const db = getFirestore()
 

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { doc, getDoc, addDoc, collection, updateDoc } from 'firebase/firestore'
 import { db } from '../firebase'
 import type { AcademyEvent, EventSection, EventMedia } from '../types/event'
@@ -167,6 +168,7 @@ export default function EventPage({ slug }: { slug: string }) {
   const [paymentOpen, setPaymentOpen] = useState(false)
   const [regFormOpen, setRegFormOpen] = useState(false)
   const [pendingRegId, setPendingRegId] = useState<string | null>(null)
+  const [zelleConfirm, setZelleConfirm] = useState<{ amount: number; tierLabel: string } | null>(null)
 
   useEffect(() => {
     async function load() {
@@ -343,6 +345,7 @@ export default function EventPage({ slug }: { slug: string }) {
                   amount={selectedTier.amount}
                   formFields={event.formFields ?? []}
                   onSubmit={async (data: EventRegistrationData) => {
+                    const isZelle = event.paymentMethod === 'zelle'
                     const docRef = await addDoc(collection(db, 'eventRegistrations'), {
                       eventId: event.id,
                       eventTitle: event.title,
@@ -351,13 +354,56 @@ export default function EventPage({ slug }: { slug: string }) {
                       amount: selectedTier.amount,
                       ...data,
                       registeredAt: new Date().toISOString(),
-                      paymentStatus: 'pending',
+                      paymentStatus: isZelle ? 'zelle-pending' : 'pending',
+                      paymentMethod: isZelle ? 'zelle' : 'stripe',
                     })
                     setPendingRegId(docRef.id)
                     setRegFormOpen(false)
-                    setPaymentOpen(true)
+                    if (isZelle) {
+                      setZelleConfirm({ amount: selectedTier.amount, tierLabel: selectedTier.label })
+                    } else {
+                      setPaymentOpen(true)
+                    }
                   }}
                 />
+
+                {/* Zelle payment confirmation */}
+                {zelleConfirm && createPortal(
+                  <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+                    <div className="absolute inset-0 bg-wood-dark/60 backdrop-blur-sm" />
+                    <div className="relative w-full max-w-md bg-cream rounded-[28px] shadow-2xl overflow-hidden">
+                      <div className="wood-texture text-white px-7 py-5 text-center">
+                        <div className="text-3xl mb-1">✅</div>
+                        <p className="font-kids text-2xl">Registration Received!</p>
+                        <p className="text-xs text-stone-300 font-quick mt-1">One last step — complete your payment below</p>
+                      </div>
+                      <div className="px-7 py-6 space-y-4">
+                        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-center">
+                          <p className="text-xs font-bold uppercase tracking-widest text-amber-700 font-quick mb-1">Amount Due</p>
+                          <p className="font-kids text-4xl text-wood-dark">${(zelleConfirm.amount / 100).toFixed(2)}</p>
+                          <p className="text-xs text-stone-500 font-quick mt-1">{zelleConfirm.tierLabel}</p>
+                        </div>
+                        <div className="bg-white border border-stone-200 rounded-2xl p-4 space-y-2">
+                          <p className="text-xs font-bold uppercase tracking-widest text-stone-400 font-quick">Pay via Zelle</p>
+                          <p className="font-semibold text-stone-800 font-quick text-lg">{event.zelleContact || 'Contact us for Zelle details'}</p>
+                          <p className="text-xs text-stone-500 font-quick leading-relaxed">
+                            Please use your name as the payment note. Your child's spot is reserved once payment is received.
+                          </p>
+                        </div>
+                        <p className="text-xs text-stone-400 font-quick text-center leading-relaxed">
+                          Questions? Reach out to us at <a href="/contact" className="text-sage-700 font-semibold hover:underline">aimava.org/contact</a>
+                        </p>
+                        <button
+                          onClick={() => setZelleConfirm(null)}
+                          className="w-full bg-wood text-white font-bold font-quick py-3 rounded-full shadow-md hover:brightness-95 transition"
+                        >
+                          Done
+                        </button>
+                      </div>
+                    </div>
+                  </div>,
+                  document.body
+                )}
 
                 <PaymentModal
                   isOpen={paymentOpen}

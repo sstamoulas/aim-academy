@@ -872,6 +872,41 @@ function EventForm({ initial, onSave, onCancel }: {
         <PricingList tiers={form.pricing ?? []} onChange={v => set('pricing', v)} />
       </section>
 
+      {/* ── Payment Method ── */}
+      <section className="bg-white rounded-[24px] border border-stone-200/70 shadow-sm p-6 space-y-4">
+        <div>
+          <h3 className="font-kids text-xl text-wood-dark">Payment Method</h3>
+          <p className="text-sm text-stone-400 font-quick mt-1">Choose how registrants pay after submitting the form.</p>
+        </div>
+        <div className="flex gap-3">
+          {(['stripe', 'zelle'] as const).map(method => (
+            <button key={method} type="button"
+              onClick={() => set('paymentMethod', method)}
+              className={`flex-1 rounded-2xl border-2 py-3 font-semibold font-quick text-sm transition ${
+                (form.paymentMethod ?? 'stripe') === method
+                  ? 'border-sage-600 bg-sage-50 text-sage-700'
+                  : 'border-stone-200 text-stone-500 hover:border-stone-300'
+              }`}>
+              {method === 'stripe' ? '💳 Stripe (card)' : '📱 Zelle'}
+            </button>
+          ))}
+        </div>
+        {(form.paymentMethod === 'zelle' || (!form.paymentMethod)) && form.paymentMethod === 'zelle' && (
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-widest text-stone-400 font-quick mb-1.5">
+              Zelle Phone / Email <span className="text-rose-500">*</span>
+            </label>
+            <input
+              type="text"
+              value={form.zelleContact ?? ''}
+              onChange={e => set('zelleContact', e.target.value)}
+              placeholder="e.g. (703) 555-1234 or payments@aimava.org"
+              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-4 py-3 text-stone-800 text-sm focus:outline-none focus:ring-2 focus:ring-sage-400"
+            />
+          </div>
+        )}
+      </section>
+
       {/* ── Registration Form ── */}
       <section className="bg-white rounded-[24px] border border-stone-200/70 shadow-sm p-6 space-y-4">
         <div>

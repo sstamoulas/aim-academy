@@ -73,6 +73,10 @@ export interface AcademyEvent {
   media?: EventMedia[]
   /** Custom registration form fields configured by admin */
   formFields?: FormField[]
+  /** Payment method for registration — defaults to 'stripe' */
+  paymentMethod?: 'stripe' | 'zelle'
+  /** Zelle recipient (phone or email) shown to registrants after form submission */
+  zelleContact?: string
 }
 
 /** Returns 'upcoming' | 'current' | 'past' based on eventDate/eventEndDate,
