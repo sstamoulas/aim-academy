@@ -979,6 +979,7 @@ function EventRegistrationsModal({ event, onClose }: { event: AcademyEvent; onCl
   const [registrations, setRegistrations] = useState<EventRegistration[]>([])
   const [loading, setLoading] = useState(true)
   const [markingPaid, setMarkingPaid] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState<string | null>(null)
 
   async function markAsPaid(regId: string) {
     setMarkingPaid(regId)
@@ -989,6 +990,18 @@ function EventRegistrationsModal({ event, onClose }: { event: AcademyEvent; onCl
       alert('Failed to update payment status.')
     }
     setMarkingPaid(null)
+  }
+
+  async function deleteReg(regId: string) {
+    if (!confirm('Delete this registration? This cannot be undone.')) return
+    setDeleting(regId)
+    try {
+      await deleteDoc(doc(db, 'eventRegistrations', regId))
+      setRegistrations(prev => prev.filter(r => r.id !== regId))
+    } catch {
+      alert('Failed to delete registration.')
+    }
+    setDeleting(null)
   }
 
   useEffect(() => {
@@ -1121,13 +1134,22 @@ function EventRegistrationsModal({ event, onClose }: { event: AcademyEvent; onCl
                       {isPaid ? 'Paid' : reg.paymentStatus === 'zelle-pending' ? 'Zelle Pending' : 'Pending'}
                     </span>
                     {!isPaid && (
-                      <button
-                        onClick={() => markAsPaid(reg.id)}
-                        disabled={markingPaid === reg.id}
-                        className="text-xs font-bold font-quick px-3 py-0.5 rounded-full bg-sage-600 text-white hover:bg-sage-700 transition disabled:opacity-50"
-                      >
-                        {markingPaid === reg.id ? '…' : 'Mark Paid'}
-                      </button>
+                      <>
+                        <button
+                          onClick={() => markAsPaid(reg.id)}
+                          disabled={markingPaid === reg.id}
+                          className="text-xs font-bold font-quick px-3 py-0.5 rounded-full bg-sage-600 text-white hover:bg-sage-700 transition disabled:opacity-50"
+                        >
+                          {markingPaid === reg.id ? '…' : 'Mark Paid'}
+                        </button>
+                        <button
+                          onClick={() => deleteReg(reg.id)}
+                          disabled={deleting === reg.id}
+                          className="text-xs font-bold font-quick px-3 py-0.5 rounded-full bg-rose-100 text-rose-600 hover:bg-rose-200 transition disabled:opacity-50"
+                        >
+                          {deleting === reg.id ? '…' : 'Delete'}
+                        </button>
+                      </>
                     )}
                     <span className="text-xs text-stone-400 font-quick ml-auto">
                       {new Date(reg.registeredAt).toLocaleString()}
