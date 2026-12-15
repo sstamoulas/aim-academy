@@ -1134,23 +1134,21 @@ function EventRegistrationsModal({ event, onClose }: { event: AcademyEvent; onCl
                       {isPaid ? 'Paid' : reg.paymentStatus === 'zelle-pending' ? 'Zelle Pending' : 'Pending'}
                     </span>
                     {!isPaid && (
-                      <>
-                        <button
-                          onClick={() => markAsPaid(reg.id)}
-                          disabled={markingPaid === reg.id}
-                          className="text-xs font-bold font-quick px-3 py-0.5 rounded-full bg-sage-600 text-white hover:bg-sage-700 transition disabled:opacity-50"
-                        >
-                          {markingPaid === reg.id ? '…' : 'Mark Paid'}
-                        </button>
-                        <button
-                          onClick={() => deleteReg(reg.id)}
-                          disabled={deleting === reg.id}
-                          className="text-xs font-bold font-quick px-3 py-0.5 rounded-full bg-rose-100 text-rose-600 hover:bg-rose-200 transition disabled:opacity-50"
-                        >
-                          {deleting === reg.id ? '…' : 'Delete'}
-                        </button>
-                      </>
+                      <button
+                        onClick={() => markAsPaid(reg.id)}
+                        disabled={markingPaid === reg.id}
+                        className="text-xs font-bold font-quick px-3 py-0.5 rounded-full bg-sage-600 text-white hover:bg-sage-700 transition disabled:opacity-50"
+                      >
+                        {markingPaid === reg.id ? '…' : 'Mark Paid'}
+                      </button>
                     )}
+                    <button
+                      onClick={() => deleteReg(reg.id)}
+                      disabled={deleting === reg.id}
+                      className="text-xs font-bold font-quick px-3 py-0.5 rounded-full bg-rose-100 text-rose-600 hover:bg-rose-200 transition disabled:opacity-50"
+                    >
+                      {deleting === reg.id ? '…' : 'Delete'}
+                    </button>
                     <span className="text-xs text-stone-400 font-quick ml-auto">
                       {new Date(reg.registeredAt).toLocaleString()}
                     </span>
