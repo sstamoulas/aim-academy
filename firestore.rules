@@ -163,6 +163,12 @@ service cloud.firestore {
       allow read: if isParent() && resource.data.status == 'submitted' && resource.data.parentEmail == request.auth.token.email;
     }
 
+    // Event registrations — anyone can create; admin can read/write all
+    match /eventRegistrations/{docId} {
+      allow create: if true;
+      allow read, update, delete: if isAdmin();
+    }
+
     // Teacher profiles — admin manages; parents + public can read based on visibility
     match /teacherProfiles/{docId} {
       allow read, write: if isAdmin();
