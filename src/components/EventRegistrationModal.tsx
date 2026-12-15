@@ -39,6 +39,7 @@ interface EventRegistrationModalProps {
   isOpen: boolean
   onClose: () => void
   onSubmit: (data: EventRegistrationData) => Promise<void>
+  onNumChildrenChange?: (n: number) => void
   eventTitle: string
   tierLabel: string
   amount: number
@@ -290,6 +291,7 @@ export default function EventRegistrationModal({
   isOpen,
   onClose,
   onSubmit,
+  onNumChildrenChange,
   eventTitle,
   tierLabel,
   amount,
@@ -338,6 +340,7 @@ export default function EventRegistrationModal({
       while (children.length < 3) children.push(emptyChild())
       return { ...prev, numChildren: n, children }
     })
+    onNumChildrenChange?.(n)
   }
 
   function handleContinue() {

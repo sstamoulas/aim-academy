@@ -344,6 +344,11 @@ export default function EventPage({ slug }: { slug: string }) {
                   tierLabel={selectedTier.label}
                   amount={selectedTier.amount}
                   formFields={event.formFields ?? []}
+                  onNumChildrenChange={n => {
+                    // Auto-select the matching pricing tier (index 0 = 1 child, etc.)
+                    const matchingTier = tiers[n - 1]
+                    if (matchingTier) setSelectedTierId(matchingTier.id)
+                  }}
                   onSubmit={async (data: EventRegistrationData) => {
                     const isZelle = event.paymentMethod === 'zelle'
                     const docRef = await addDoc(collection(db, 'eventRegistrations'), {
