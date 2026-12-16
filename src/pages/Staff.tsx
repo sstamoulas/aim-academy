@@ -73,14 +73,10 @@ export default function Staff() {
           ) : (
             <div className="grid gap-6 sm:grid-cols-2">
               {staff.map(({ profile, classes }) => {
-                const initials = profile.displayName.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()
                 return (
                   <div key={profile.uid} className="bg-white rounded-[28px] border border-stone-200/70 shadow-sm overflow-hidden">
                     {/* Card header */}
-                    <div className="wood-texture px-6 pt-7 pb-5 flex items-center gap-4">
-                      <div className="w-14 h-14 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center font-bold text-white font-kids text-xl flex-shrink-0">
-                        {initials}
-                      </div>
+                    <div className="wood-texture px-6 pt-7 pb-5">
                       <div>
                         <h2 className="font-kids text-xl text-white leading-tight">{profile.displayName}</h2>
                         {profile.role && (
