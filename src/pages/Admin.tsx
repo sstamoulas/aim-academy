@@ -2898,6 +2898,7 @@ interface ContactSubmission {
 function ContactSubmissionsTab() {
   const [submissions, setSubmissions] = useState<ContactSubmission[]>([])
   const [loading, setLoading] = useState(true)
+  const [deleting, setDeleting] = useState<string | null>(null)
 
   useEffect(() => {
     getDocs(query(collection(db, 'contactSubmissions'), orderBy('submittedAt', 'desc')))
@@ -2907,6 +2908,18 @@ function ContactSubmissionsTab() {
       })
       .catch(() => setLoading(false))
   }, [])
+
+  async function deleteSubmission(id: string) {
+    if (!confirm('Delete this contact submission? This cannot be undone.')) return
+    setDeleting(id)
+    try {
+      await deleteDoc(doc(db, 'contactSubmissions', id))
+      setSubmissions(prev => prev.filter(s => s.id !== id))
+    } catch {
+      alert('Failed to delete submission.')
+    }
+    setDeleting(null)
+  }
 
   if (loading) return <div className="flex justify-center py-20"><div className="w-8 h-8 border-4 border-sage-200 border-t-sage-600 rounded-full animate-spin" /></div>
 
@@ -2940,6 +2953,15 @@ function ContactSubmissionsTab() {
           {s.message && (
             <p className="text-sm text-stone-600 leading-relaxed border-t border-stone-100 pt-3 mt-3">{s.message}</p>
           )}
+          <div className="mt-3 pt-3 border-t border-stone-100">
+            <button
+              onClick={() => deleteSubmission(s.id)}
+              disabled={deleting === s.id}
+              className="text-xs font-bold font-quick px-3 py-1 rounded-full bg-rose-100 text-rose-600 hover:bg-rose-200 transition disabled:opacity-50"
+            >
+              {deleting === s.id ? '…' : 'Delete'}
+            </button>
+          </div>
         </div>
       ))}
     </div>
