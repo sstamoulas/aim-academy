@@ -363,9 +363,17 @@ export default function EventPage({ slug }: { slug: string }) {
                           <p className="text-xs text-stone-500 font-quick mt-1">{zelleConfirm.tierLabel}</p>
                         </div>
                         <div className="bg-teal-50 border border-teal-200 rounded-2xl p-4 text-center">
-                          <p className="text-xs font-bold uppercase tracking-widest text-teal-600 font-quick mb-1">Your Confirmation Code</p>
-                          <p className="font-mono font-bold text-3xl text-teal-800 tracking-widest">#{zelleConfirm.code}</p>
-                          <p className="text-xs text-teal-600 font-quick mt-1">Use this as your Zelle payment note</p>
+                          <p className="text-xs font-bold uppercase tracking-widest text-teal-600 font-quick mb-2">Your Confirmation Code</p>
+                          <button
+                            type="button"
+                            onClick={() => navigator.clipboard.writeText(`#${zelleConfirm.code}`)}
+                            className="group inline-flex items-center gap-2 bg-teal-100 hover:bg-teal-200 border border-teal-300 rounded-xl px-5 py-2.5 transition"
+                            title="Tap to copy"
+                          >
+                            <span className="font-mono font-bold text-2xl text-teal-800 tracking-widest">#{zelleConfirm.code}</span>
+                            <span className="text-teal-500 text-sm">📋</span>
+                          </button>
+                          <p className="text-xs text-teal-600 font-quick mt-2">Tap to copy — use as your Zelle payment note</p>
                         </div>
                         <div className="bg-white border border-stone-200 rounded-2xl p-4 space-y-2">
                           <p className="text-xs font-bold uppercase tracking-widest text-stone-400 font-quick">Pay via Zelle</p>

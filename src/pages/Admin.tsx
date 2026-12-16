@@ -969,6 +969,7 @@ interface EventRegistration {
   phone?: string
   notes?: string
   answers?: Record<string, string | boolean>
+  numChildren?: number
   registeredAt: string
   paymentStatus: 'pending' | 'paid' | 'zelle-pending'
   paymentMethod?: 'stripe' | 'zelle'
@@ -981,11 +982,11 @@ function EventRegistrationsModal({ event, onClose }: { event: AcademyEvent; onCl
   const [markingPaid, setMarkingPaid] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
 
-  async function markAsPaid(regId: string) {
+  async function setPaymentStatus(regId: string, status: 'paid' | 'zelle-pending') {
     setMarkingPaid(regId)
     try {
-      await updateDoc(doc(db, 'eventRegistrations', regId), { paymentStatus: 'paid' })
-      setRegistrations(prev => prev.map(r => r.id === regId ? { ...r, paymentStatus: 'paid' } : r))
+      await updateDoc(doc(db, 'eventRegistrations', regId), { paymentStatus: status })
+      setRegistrations(prev => prev.map(r => r.id === regId ? { ...r, paymentStatus: status } : r))
     } catch {
       alert('Failed to update payment status.')
     }
@@ -1104,6 +1105,8 @@ function EventRegistrationsModal({ event, onClose }: { event: AcademyEvent; onCl
                   <span className="font-semibold text-stone-700">{registrations.length}</span> registration{registrations.length !== 1 ? 's' : ''}
                   {' · '}
                   <span className="font-semibold text-sage-700">{registrations.filter(r => r.paymentStatus === 'paid').length} paid</span>
+                  {' · '}
+                  <span className="font-semibold text-teal-700">{registrations.reduce((sum, r) => sum + (r.numChildren ?? 1), 0)} children</span>
                 </p>
               </div>
               {registrations.map(reg => {
@@ -1133,9 +1136,17 @@ function EventRegistrationsModal({ event, onClose }: { event: AcademyEvent; onCl
                     }`}>
                       {isPaid ? 'Paid' : reg.paymentStatus === 'zelle-pending' ? 'Zelle Pending' : 'Pending'}
                     </span>
-                    {!isPaid && (
+                    {isPaid ? (
                       <button
-                        onClick={() => markAsPaid(reg.id)}
+                        onClick={() => setPaymentStatus(reg.id, 'zelle-pending')}
+                        disabled={markingPaid === reg.id}
+                        className="text-xs font-bold font-quick px-3 py-0.5 rounded-full bg-amber-100 text-amber-700 hover:bg-amber-200 transition disabled:opacity-50"
+                      >
+                        {markingPaid === reg.id ? '…' : 'Mark Unpaid'}
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => setPaymentStatus(reg.id, 'paid')}
                         disabled={markingPaid === reg.id}
                         className="text-xs font-bold font-quick px-3 py-0.5 rounded-full bg-sage-600 text-white hover:bg-sage-700 transition disabled:opacity-50"
                       >
