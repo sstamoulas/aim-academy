@@ -5035,11 +5035,9 @@ export default function Admin() {
               <span className="font-kids text-base text-wood-dark">Admin</span>
             </div>
             <div className="flex items-center gap-3">
-              <a href="/portal/teacher" className="text-xs font-quick font-semibold text-stone-500 hover:text-sage-700 transition">Teacher Portal</a>
-              <a href="/portal/parent" className="text-xs font-quick font-semibold text-stone-500 hover:text-sage-700 transition">Parent Portal</a>
-              <a href="/" className="text-xs font-quick font-semibold text-stone-500 hover:text-sage-700 transition">View Site</a>
+              <a href="/" className="text-xs font-quick font-semibold text-stone-500 hover:text-sage-700 transition whitespace-nowrap">View Site</a>
               <button onClick={() => signOut(auth)}
-                className="text-xs font-quick font-semibold text-stone-500 hover:text-rose-600 transition">
+                className="text-xs font-quick font-semibold text-stone-500 hover:text-rose-600 transition whitespace-nowrap">
                 Sign Out
               </button>
             </div>
