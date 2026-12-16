@@ -1160,10 +1160,10 @@ function EventRegistrationsModal({ event, onClose }: { event: AcademyEvent; onCl
                     >
                       {deleting === reg.id ? '…' : 'Delete'}
                     </button>
-                    <span className="text-xs text-stone-400 font-quick ml-auto">
-                      {new Date(reg.registeredAt).toLocaleString()}
-                    </span>
                   </div>
+                  <p className="text-xs text-stone-400 font-quick mt-1.5">
+                    {new Date(reg.registeredAt).toLocaleString()}
+                  </p>
                   {reg.notes && (
                     <p className="text-xs text-stone-500 font-quick mt-2 italic">{reg.notes}</p>
                   )}
