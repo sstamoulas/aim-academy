@@ -3805,16 +3805,18 @@ function ContentTab() {
                       const visibilityLabel = profile.visibility === 'public' ? 'Public' : profile.visibility === 'parents' ? 'Parents' : 'Internal'
                       const visibilityColor = profile.visibility === 'public' ? 'bg-sage-100 text-sage-700' : profile.visibility === 'parents' ? 'bg-sky-100 text-sky-700' : 'bg-stone-100 text-stone-500'
                       return (
-                        <div key={profile.id} className="bg-white rounded-[20px] border border-stone-200/70 shadow-sm px-5 py-4 flex items-center gap-4">
-                          <div className="w-10 h-10 rounded-full bg-wood/10 flex items-center justify-center font-bold text-wood font-quick text-base flex-shrink-0">
-                            {profile.displayName.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()}
+                        <div key={profile.id} className="bg-white rounded-[20px] border border-stone-200/70 shadow-sm px-5 py-4">
+                          <div className="flex items-start gap-3">
+                            <div className="w-9 h-9 rounded-full bg-wood/10 flex items-center justify-center font-bold text-wood font-quick text-sm flex-shrink-0 mt-0.5">
+                              {profile.displayName.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="font-semibold text-stone-800 font-quick text-sm">{profile.displayName}</div>
+                              {profile.role && <div className="text-xs text-teal-600 font-quick font-semibold mt-0.5 leading-snug">{profile.role}</div>}
+                              {profile.bio && <div className="text-xs text-stone-500 font-quick mt-0.5 line-clamp-1">{profile.bio}</div>}
+                            </div>
                           </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="font-semibold text-stone-800 font-quick text-sm">{profile.displayName}</div>
-                            {profile.role && <div className="text-xs text-teal-600 font-quick font-semibold mt-0.5">{profile.role}</div>}
-                            {profile.bio && <div className="text-xs text-stone-500 font-quick mt-0.5 line-clamp-1">{profile.bio}</div>}
-                          </div>
-                          <div className="flex items-center gap-2 flex-shrink-0">
+                          <div className="flex items-center gap-2 mt-3 pt-3 border-t border-stone-100">
                             <span className={`text-xs font-bold font-quick px-2.5 py-1 rounded-full ${visibilityColor}`}>{visibilityLabel}</span>
                             <button onClick={() => openStandaloneEditor(profile)}
                               className="text-xs font-semibold font-quick text-sage-600 hover:text-sage-800 border border-sage-200 hover:border-sage-400 px-3 py-1.5 rounded-full transition">
