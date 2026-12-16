@@ -1063,10 +1063,10 @@ function EventRegistrationsModal({ event, onClose }: { event: AcademyEvent; onCl
       {/* Panel */}
       <div className="relative w-full max-w-2xl bg-cream rounded-[28px] shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
         {/* Header */}
-        <div className="wood-texture text-white px-7 py-5 flex items-center justify-between">
-          <div>
+        <div className="wood-texture text-white px-5 py-4 flex items-center justify-between gap-3">
+          <div className="min-w-0">
             <p className="text-xs font-bold uppercase tracking-widest text-amber-200 font-quick">Event Registrations</p>
-            <p className="font-kids text-2xl mt-0.5 leading-tight">{event.title}</p>
+            <p className="font-kids text-lg sm:text-2xl mt-0.5 leading-tight truncate">{event.title}</p>
           </div>
           <div className="flex items-center gap-3">
             {registrations.length > 0 && (
@@ -1140,7 +1140,7 @@ function EventRegistrationsModal({ event, onClose }: { event: AcademyEvent; onCl
                       <button
                         onClick={() => setPaymentStatus(reg.id, 'zelle-pending')}
                         disabled={markingPaid === reg.id}
-                        className="text-xs font-bold font-quick px-3 py-0.5 rounded-full bg-amber-100 text-amber-700 hover:bg-amber-200 transition disabled:opacity-50"
+                        className="text-xs font-bold font-quick px-3 py-0.5 rounded-full bg-amber-100 text-amber-700 hover:bg-amber-200 transition disabled:opacity-50 whitespace-nowrap"
                       >
                         {markingPaid === reg.id ? '…' : 'Mark Unpaid'}
                       </button>
@@ -1148,7 +1148,7 @@ function EventRegistrationsModal({ event, onClose }: { event: AcademyEvent; onCl
                       <button
                         onClick={() => setPaymentStatus(reg.id, 'paid')}
                         disabled={markingPaid === reg.id}
-                        className="text-xs font-bold font-quick px-3 py-0.5 rounded-full bg-sage-600 text-white hover:bg-sage-700 transition disabled:opacity-50"
+                        className="text-xs font-bold font-quick px-3 py-0.5 rounded-full bg-sage-600 text-white hover:bg-sage-700 transition disabled:opacity-50 whitespace-nowrap"
                       >
                         {markingPaid === reg.id ? '…' : 'Mark Paid'}
                       </button>
