@@ -1140,17 +1140,17 @@ function EventRegistrationsModal({ event, onClose }: { event: AcademyEvent; onCl
                       <span className="text-stone-300">·</span>
                       <span className="text-stone-400">{new Date(reg.registeredAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
                     </div>
-                    <div className="flex gap-3 text-xs font-quick font-semibold">
+                    <div className="flex gap-3 text-xs font-quick font-semibold flex-shrink-0">
                       {isPaid ? (
-                        <button onClick={() => setPaymentStatus(reg.id, 'zelle-pending')} disabled={markingPaid === reg.id} className="text-stone-400 hover:text-amber-600 transition disabled:opacity-50">
+                        <button onClick={() => setPaymentStatus(reg.id, 'zelle-pending')} disabled={markingPaid === reg.id} className="text-stone-400 hover:text-amber-600 transition disabled:opacity-50 whitespace-nowrap">
                           {markingPaid === reg.id ? '…' : 'Unpaid'}
                         </button>
                       ) : (
-                        <button onClick={() => setPaymentStatus(reg.id, 'paid')} disabled={markingPaid === reg.id} className="text-stone-400 hover:text-sage-700 transition disabled:opacity-50">
+                        <button onClick={() => setPaymentStatus(reg.id, 'paid')} disabled={markingPaid === reg.id} className="text-stone-400 hover:text-sage-700 transition disabled:opacity-50 whitespace-nowrap">
                           {markingPaid === reg.id ? '…' : 'Mark Paid'}
                         </button>
                       )}
-                      <button onClick={() => deleteReg(reg.id)} disabled={deleting === reg.id} className="text-stone-400 hover:text-rose-600 transition disabled:opacity-50">
+                      <button onClick={() => deleteReg(reg.id)} disabled={deleting === reg.id} className="text-stone-400 hover:text-rose-600 transition disabled:opacity-50 whitespace-nowrap">
                         {deleting === reg.id ? '…' : 'Delete'}
                       </button>
                     </div>
