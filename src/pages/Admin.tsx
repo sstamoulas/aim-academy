@@ -1134,7 +1134,7 @@ function EventRegistrationsModal({ event, onClose }: { event: AcademyEvent; onCl
                   )}
                   <div className="flex items-center justify-between gap-2 pt-2 mt-1 border-t border-stone-100">
                     <div className="flex items-center gap-3 text-xs font-quick">
-                      <span className={`font-semibold ${isPaid ? 'text-sage-700' : 'text-amber-600'}`}>
+                      <span className={`font-semibold whitespace-nowrap ${isPaid ? 'text-sage-700' : 'text-amber-600'}`}>
                         {isPaid ? 'Paid' : reg.paymentStatus === 'zelle-pending' ? 'Zelle Pending' : 'Pending'}
                       </span>
                       <span className="text-stone-300">·</span>
