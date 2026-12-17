@@ -368,7 +368,7 @@ export default function ForestCanopy() {
           </aside>
 
           <main className="p-6 sm:p-8">
-            <nav className="flex gap-1 p-1 bg-stone-100 rounded-2xl mb-8">
+            <nav className="flex gap-1 p-1 bg-stone-100 rounded-2xl mb-8 overflow-x-auto">
               {([
                 { key: 'overview', label: 'About' },
                 { key: 'activities', label: 'Programs' },
@@ -376,7 +376,7 @@ export default function ForestCanopy() {
                 { key: 'teachers', label: 'Teachers' },
               ] as const).map(({ key, label }) => (
                 <button key={key} onClick={() => setActiveTab(key)}
-                  className={`flex-1 py-2.5 rounded-xl font-kids text-sm tracking-wide transition ${activeTab === key ? 'bg-white text-wood-dark shadow-sm' : 'text-stone-500 hover:text-stone-700'}`}>
+                  className={`flex-1 py-2.5 px-3 rounded-xl font-kids text-sm tracking-wide transition whitespace-nowrap ${activeTab === key ? 'bg-white text-wood-dark shadow-sm' : 'text-stone-500 hover:text-stone-700'}`}>
                   {label}
                 </button>
               ))}
