@@ -1132,28 +1132,27 @@ function EventRegistrationsModal({ event, onClose }: { event: AcademyEvent; onCl
                   {reg.confirmationCode && (
                     <p className="text-xs font-mono font-bold text-teal-600">#{reg.confirmationCode}</p>
                   )}
-                  <div className="flex items-center justify-between gap-2 pt-2 mt-1 border-t border-stone-100">
-                    <div className="flex items-center gap-3 text-xs font-quick">
-                      <span className={`font-semibold whitespace-nowrap ${isPaid ? 'text-sage-700' : 'text-amber-600'}`}>
+                  <div className="pt-2 mt-1 border-t border-stone-100 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2 text-xs font-quick">
+                      <span className={`font-semibold ${isPaid ? 'text-sage-700' : 'text-amber-600'}`}>
                         {isPaid ? 'Paid' : reg.paymentStatus === 'zelle-pending' ? 'Zelle Pending' : 'Pending'}
                       </span>
-                      <span className="text-stone-300">·</span>
-                      <span className="text-stone-400 whitespace-nowrap">{new Date(reg.registeredAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
-                    </div>
-                    <div className="flex gap-3 text-xs font-quick font-semibold flex-shrink-0">
-                      {isPaid ? (
-                        <button onClick={() => setPaymentStatus(reg.id, 'zelle-pending')} disabled={markingPaid === reg.id} className="text-stone-400 hover:text-amber-600 transition disabled:opacity-50 whitespace-nowrap">
-                          {markingPaid === reg.id ? '…' : 'Unpaid'}
+                      <div className="flex gap-3 font-semibold">
+                        {isPaid ? (
+                          <button onClick={() => setPaymentStatus(reg.id, 'zelle-pending')} disabled={markingPaid === reg.id} className="text-stone-400 hover:text-amber-600 transition disabled:opacity-50">
+                            {markingPaid === reg.id ? '…' : 'Unpaid'}
+                          </button>
+                        ) : (
+                          <button onClick={() => setPaymentStatus(reg.id, 'paid')} disabled={markingPaid === reg.id} className="text-stone-400 hover:text-sage-700 transition disabled:opacity-50">
+                            {markingPaid === reg.id ? '…' : 'Mark Paid'}
+                          </button>
+                        )}
+                        <button onClick={() => deleteReg(reg.id)} disabled={deleting === reg.id} className="text-stone-400 hover:text-rose-600 transition disabled:opacity-50">
+                          {deleting === reg.id ? '…' : 'Delete'}
                         </button>
-                      ) : (
-                        <button onClick={() => setPaymentStatus(reg.id, 'paid')} disabled={markingPaid === reg.id} className="text-stone-400 hover:text-sage-700 transition disabled:opacity-50 whitespace-nowrap">
-                          {markingPaid === reg.id ? '…' : 'Mark Paid'}
-                        </button>
-                      )}
-                      <button onClick={() => deleteReg(reg.id)} disabled={deleting === reg.id} className="text-stone-400 hover:text-rose-600 transition disabled:opacity-50 whitespace-nowrap">
-                        {deleting === reg.id ? '…' : 'Delete'}
-                      </button>
+                      </div>
                     </div>
+                    <p className="text-xs text-stone-400 font-quick">{new Date(reg.registeredAt).toLocaleString()}</p>
                   </div>
                   {reg.notes && <p className="text-xs text-stone-500 font-quick italic">{reg.notes}</p>}
                 </div>
