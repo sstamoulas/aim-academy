@@ -1117,60 +1117,45 @@ function EventRegistrationsModal({ event, onClose }: { event: AcademyEvent; onCl
                 const displayPhone = reg.parentPhone || reg.phone || ''
                 const isPaid = reg.paymentStatus === 'paid'
                 return (
-                <div key={reg.id} className="bg-white rounded-[16px] border border-stone-200/70 shadow-sm p-4">
+                <div key={reg.id} className="bg-white rounded-[16px] border border-stone-200/70 shadow-sm p-4 space-y-1">
                   <div className="flex items-start justify-between gap-3">
-                    <div className="flex-1 min-w-0">
-                      <p className="font-semibold font-quick text-stone-800 truncate">{displayName}</p>
+                    <p className="font-semibold font-quick text-stone-800 truncate">{displayName}</p>
+                    <p className="font-bold font-quick text-wood-dark whitespace-nowrap">${(reg.amount / 100).toFixed(2)}</p>
+                  </div>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
                       <p className="text-sm text-stone-500 font-quick truncate">{displayEmail}</p>
                       {displayPhone && <p className="text-sm text-stone-400 font-quick">{displayPhone}</p>}
-                      {reg.confirmationCode && (
-                        <p className="text-xs font-mono font-bold text-teal-600 mt-0.5">#{reg.confirmationCode}</p>
-                      )}
                     </div>
-                    <div className="text-right flex-shrink-0">
-                      <p className="text-sm font-bold font-quick text-wood-dark">${(reg.amount / 100).toFixed(2)}</p>
-                      <p className="text-xs text-stone-400 font-quick">{reg.tierLabel}</p>
-                    </div>
+                    <p className="text-xs text-stone-400 font-quick whitespace-nowrap">{reg.tierLabel}</p>
                   </div>
-                  <div className="mt-3 pt-3 border-t border-stone-100 space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className={`text-xs font-bold font-quick px-2.5 py-0.5 rounded-full whitespace-nowrap ${
-                        isPaid ? 'bg-sage-100 text-sage-700' : 'bg-amber-100 text-amber-700'
-                      }`}>
+                  {reg.confirmationCode && (
+                    <p className="text-xs font-mono font-bold text-teal-600">#{reg.confirmationCode}</p>
+                  )}
+                  <div className="flex items-center justify-between gap-2 pt-2 mt-1 border-t border-stone-100">
+                    <div className="flex items-center gap-3 text-xs font-quick">
+                      <span className={`font-semibold ${isPaid ? 'text-sage-700' : 'text-amber-600'}`}>
                         {isPaid ? 'Paid' : reg.paymentStatus === 'zelle-pending' ? 'Zelle Pending' : 'Pending'}
                       </span>
-                      <p className="text-xs text-stone-400 font-quick">{new Date(reg.registeredAt).toLocaleString()}</p>
+                      <span className="text-stone-300">·</span>
+                      <span className="text-stone-400">{new Date(reg.registeredAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
                     </div>
-                    <div className="flex gap-4 text-xs font-quick font-semibold">
+                    <div className="flex gap-3 text-xs font-quick font-semibold">
                       {isPaid ? (
-                        <button
-                          onClick={() => setPaymentStatus(reg.id, 'zelle-pending')}
-                          disabled={markingPaid === reg.id}
-                          className="text-amber-600 hover:text-amber-800 transition disabled:opacity-50"
-                        >
-                          {markingPaid === reg.id ? '…' : 'Mark Unpaid'}
+                        <button onClick={() => setPaymentStatus(reg.id, 'zelle-pending')} disabled={markingPaid === reg.id} className="text-stone-400 hover:text-amber-600 transition disabled:opacity-50">
+                          {markingPaid === reg.id ? '…' : 'Unpaid'}
                         </button>
                       ) : (
-                        <button
-                          onClick={() => setPaymentStatus(reg.id, 'paid')}
-                          disabled={markingPaid === reg.id}
-                          className="text-sage-700 hover:text-sage-900 transition disabled:opacity-50"
-                        >
+                        <button onClick={() => setPaymentStatus(reg.id, 'paid')} disabled={markingPaid === reg.id} className="text-stone-400 hover:text-sage-700 transition disabled:opacity-50">
                           {markingPaid === reg.id ? '…' : 'Mark Paid'}
                         </button>
                       )}
-                      <button
-                        onClick={() => deleteReg(reg.id)}
-                        disabled={deleting === reg.id}
-                        className="text-rose-500 hover:text-rose-700 transition disabled:opacity-50"
-                      >
+                      <button onClick={() => deleteReg(reg.id)} disabled={deleting === reg.id} className="text-stone-400 hover:text-rose-600 transition disabled:opacity-50">
                         {deleting === reg.id ? '…' : 'Delete'}
                       </button>
                     </div>
                   </div>
-                  {reg.notes && (
-                    <p className="text-xs text-stone-500 font-quick mt-2 italic">{reg.notes}</p>
-                  )}
+                  {reg.notes && <p className="text-xs text-stone-500 font-quick italic">{reg.notes}</p>}
                 </div>
                 )
               })}
