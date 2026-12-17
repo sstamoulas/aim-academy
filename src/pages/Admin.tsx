@@ -1138,7 +1138,7 @@ function EventRegistrationsModal({ event, onClose }: { event: AcademyEvent; onCl
                         {isPaid ? 'Paid' : reg.paymentStatus === 'zelle-pending' ? 'Zelle Pending' : 'Pending'}
                       </span>
                       <span className="text-stone-300">·</span>
-                      <span className="text-stone-400">{new Date(reg.registeredAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
+                      <span className="text-stone-400 whitespace-nowrap">{new Date(reg.registeredAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
                     </div>
                     <div className="flex gap-3 text-xs font-quick font-semibold flex-shrink-0">
                       {isPaid ? (
