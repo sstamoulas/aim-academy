@@ -1107,6 +1107,8 @@ function EventRegistrationsModal({ event, onClose }: { event: AcademyEvent; onCl
                   <span className="font-semibold text-sage-700">{registrations.filter(r => r.paymentStatus === 'paid').length} paid</span>
                   {' · '}
                   <span className="font-semibold text-teal-700">{registrations.reduce((sum, r) => sum + (r.numChildren ?? 1), 0)} children</span>
+                  {' · '}
+                  <span className="font-semibold text-emerald-700">${registrations.filter(r => r.paymentStatus === 'paid').reduce((sum, r) => sum + (r.amount ?? 0), 0).toFixed(2)} collected</span>
                 </p>
               </div>
               {registrations.map(reg => {
