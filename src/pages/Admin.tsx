@@ -2203,18 +2203,20 @@ function ClassesTab() {
       ) : (
         <div className="space-y-3">
           {classes.map(cls => (
-            <div key={cls.id} className="bg-white rounded-2xl border border-stone-200/70 px-5 py-4 flex items-center gap-4">
-              <div className="w-10 h-10 rounded-full bg-sage-100 flex items-center justify-center text-xl flex-shrink-0">📚</div>
-              <div className="flex-1 min-w-0 cursor-pointer" onClick={() => setSelectedClass(cls)}>
-                <div className="font-semibold text-stone-800 font-quick">{cls.name}</div>
-                <div className="text-xs text-stone-400 font-quick">
-                  {cls.teacherNames?.join(', ') || cls.teacherName || 'No teacher assigned'}{cls.schedule ? ` · ${cls.schedule}` : ''}
+            <div key={cls.id} className="bg-white rounded-2xl border border-stone-200/70 px-5 py-4">
+              <div className="flex items-center gap-3 cursor-pointer" onClick={() => setSelectedClass(cls)}>
+                <div className="w-9 h-9 rounded-full bg-sage-100 flex items-center justify-center text-lg flex-shrink-0">📚</div>
+                <div className="flex-1 min-w-0">
+                  <div className="font-semibold text-stone-800 font-quick truncate">{cls.name}</div>
+                  <div className="text-xs text-stone-400 font-quick truncate">
+                    {cls.teacherNames?.join(', ') || cls.teacherName || 'No teacher assigned'}{cls.schedule ? ` · ${cls.schedule}` : ''}
+                  </div>
                 </div>
               </div>
-              <div className="flex gap-3 text-xs font-quick font-semibold flex-shrink-0">
-                <button onClick={() => setSelectedClass(cls)} className="text-stone-400 hover:text-sage-700 transition cursor-pointer">View</button>
-                <button onClick={() => openEditClass(cls)} className="text-stone-400 hover:text-sage-700 transition cursor-pointer">Edit</button>
-                <button onClick={() => setDeletingClass(cls)} className="text-stone-400 hover:text-rose-600 transition cursor-pointer">Delete</button>
+              <div className="flex gap-4 text-xs font-quick font-semibold mt-3 pt-3 border-t border-stone-100">
+                <button onClick={() => setSelectedClass(cls)} className="text-stone-400 hover:text-sage-700 transition">View</button>
+                <button onClick={() => openEditClass(cls)} className="text-stone-400 hover:text-sage-700 transition">Edit</button>
+                <button onClick={() => setDeletingClass(cls)} className="text-stone-400 hover:text-rose-600 transition">Delete</button>
               </div>
             </div>
           ))}
