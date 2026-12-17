@@ -1132,18 +1132,21 @@ function EventRegistrationsModal({ event, onClose }: { event: AcademyEvent; onCl
                       <p className="text-xs text-stone-400 font-quick">{reg.tierLabel}</p>
                     </div>
                   </div>
-                  <div className="flex items-center justify-between gap-2 mt-3 pt-3 border-t border-stone-100">
-                    <span className={`text-xs font-bold font-quick px-2.5 py-0.5 rounded-full whitespace-nowrap ${
-                      isPaid ? 'bg-sage-100 text-sage-700' : 'bg-amber-100 text-amber-700'
-                    }`}>
-                      {isPaid ? 'Paid' : reg.paymentStatus === 'zelle-pending' ? 'Zelle Pending' : 'Pending'}
-                    </span>
-                    <div className="flex items-center gap-2">
+                  <div className="mt-3 pt-3 border-t border-stone-100 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className={`text-xs font-bold font-quick px-2.5 py-0.5 rounded-full whitespace-nowrap ${
+                        isPaid ? 'bg-sage-100 text-sage-700' : 'bg-amber-100 text-amber-700'
+                      }`}>
+                        {isPaid ? 'Paid' : reg.paymentStatus === 'zelle-pending' ? 'Zelle Pending' : 'Pending'}
+                      </span>
+                      <p className="text-xs text-stone-400 font-quick">{new Date(reg.registeredAt).toLocaleString()}</p>
+                    </div>
+                    <div className="flex gap-4 text-xs font-quick font-semibold">
                       {isPaid ? (
                         <button
                           onClick={() => setPaymentStatus(reg.id, 'zelle-pending')}
                           disabled={markingPaid === reg.id}
-                          className="text-xs font-bold font-quick px-3 py-0.5 rounded-full bg-amber-100 text-amber-700 hover:bg-amber-200 transition disabled:opacity-50 whitespace-nowrap"
+                          className="text-amber-600 hover:text-amber-800 transition disabled:opacity-50"
                         >
                           {markingPaid === reg.id ? '…' : 'Mark Unpaid'}
                         </button>
@@ -1151,7 +1154,7 @@ function EventRegistrationsModal({ event, onClose }: { event: AcademyEvent; onCl
                         <button
                           onClick={() => setPaymentStatus(reg.id, 'paid')}
                           disabled={markingPaid === reg.id}
-                          className="text-xs font-bold font-quick px-3 py-0.5 rounded-full bg-sage-600 text-white hover:bg-sage-700 transition disabled:opacity-50 whitespace-nowrap"
+                          className="text-sage-700 hover:text-sage-900 transition disabled:opacity-50"
                         >
                           {markingPaid === reg.id ? '…' : 'Mark Paid'}
                         </button>
@@ -1159,15 +1162,12 @@ function EventRegistrationsModal({ event, onClose }: { event: AcademyEvent; onCl
                       <button
                         onClick={() => deleteReg(reg.id)}
                         disabled={deleting === reg.id}
-                        className="text-xs font-bold font-quick px-3 py-0.5 rounded-full bg-rose-100 text-rose-600 hover:bg-rose-200 transition disabled:opacity-50 whitespace-nowrap"
+                        className="text-rose-500 hover:text-rose-700 transition disabled:opacity-50"
                       >
                         {deleting === reg.id ? '…' : 'Delete'}
                       </button>
                     </div>
                   </div>
-                  <p className="text-xs text-stone-400 font-quick mt-1.5">
-                    {new Date(reg.registeredAt).toLocaleString()}
-                  </p>
                   {reg.notes && (
                     <p className="text-xs text-stone-500 font-quick mt-2 italic">{reg.notes}</p>
                   )}
