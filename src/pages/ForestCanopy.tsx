@@ -473,17 +473,11 @@ export default function ForestCanopy() {
                   ) : (
                     <>
                       {teacherProfiles.map(profile => {
-                        const initials = profile.displayName.split(' ').map((w: string) => w[0]).join('').slice(0, 2).toUpperCase()
                         return (
                           <div key={profile.uid} className="bg-white rounded-[24px] border border-stone-200/70 shadow-sm overflow-hidden">
-                            <div className="wood-texture px-5 pt-5 pb-4 flex items-center gap-3">
-                              <div className="w-12 h-12 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center font-bold text-white font-kids text-lg flex-shrink-0">
-                                {initials}
-                              </div>
-                              <div>
-                                <h3 className="font-kids text-lg text-white leading-tight">{profile.displayName}</h3>
-                                {profile.role && <p className="text-xs font-quick font-semibold text-amber-200 mt-0.5">{profile.role}</p>}
-                              </div>
+                            <div className="wood-texture px-5 pt-5 pb-4">
+                              <h3 className="font-kids text-lg text-white leading-tight">{profile.displayName}</h3>
+                              {profile.role && <p className="text-xs font-quick font-semibold text-amber-200 mt-0.5">{profile.role}</p>}
                             </div>
                             <div className="px-5 py-4 space-y-2">
                               {profile.bio
