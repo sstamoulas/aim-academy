@@ -1132,36 +1132,38 @@ function EventRegistrationsModal({ event, onClose }: { event: AcademyEvent; onCl
                       <p className="text-xs text-stone-400 font-quick">{reg.tierLabel}</p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 mt-3 pt-3 border-t border-stone-100">
-                    <span className={`text-xs font-bold font-quick px-2.5 py-0.5 rounded-full ${
+                  <div className="flex items-center justify-between gap-2 mt-3 pt-3 border-t border-stone-100">
+                    <span className={`text-xs font-bold font-quick px-2.5 py-0.5 rounded-full whitespace-nowrap ${
                       isPaid ? 'bg-sage-100 text-sage-700' : 'bg-amber-100 text-amber-700'
                     }`}>
                       {isPaid ? 'Paid' : reg.paymentStatus === 'zelle-pending' ? 'Zelle Pending' : 'Pending'}
                     </span>
-                    {isPaid ? (
+                    <div className="flex items-center gap-2">
+                      {isPaid ? (
+                        <button
+                          onClick={() => setPaymentStatus(reg.id, 'zelle-pending')}
+                          disabled={markingPaid === reg.id}
+                          className="text-xs font-bold font-quick px-3 py-0.5 rounded-full bg-amber-100 text-amber-700 hover:bg-amber-200 transition disabled:opacity-50 whitespace-nowrap"
+                        >
+                          {markingPaid === reg.id ? '…' : 'Mark Unpaid'}
+                        </button>
+                      ) : (
+                        <button
+                          onClick={() => setPaymentStatus(reg.id, 'paid')}
+                          disabled={markingPaid === reg.id}
+                          className="text-xs font-bold font-quick px-3 py-0.5 rounded-full bg-sage-600 text-white hover:bg-sage-700 transition disabled:opacity-50 whitespace-nowrap"
+                        >
+                          {markingPaid === reg.id ? '…' : 'Mark Paid'}
+                        </button>
+                      )}
                       <button
-                        onClick={() => setPaymentStatus(reg.id, 'zelle-pending')}
-                        disabled={markingPaid === reg.id}
-                        className="text-xs font-bold font-quick px-3 py-0.5 rounded-full bg-amber-100 text-amber-700 hover:bg-amber-200 transition disabled:opacity-50 whitespace-nowrap"
+                        onClick={() => deleteReg(reg.id)}
+                        disabled={deleting === reg.id}
+                        className="text-xs font-bold font-quick px-3 py-0.5 rounded-full bg-rose-100 text-rose-600 hover:bg-rose-200 transition disabled:opacity-50 whitespace-nowrap"
                       >
-                        {markingPaid === reg.id ? '…' : 'Mark Unpaid'}
+                        {deleting === reg.id ? '…' : 'Delete'}
                       </button>
-                    ) : (
-                      <button
-                        onClick={() => setPaymentStatus(reg.id, 'paid')}
-                        disabled={markingPaid === reg.id}
-                        className="text-xs font-bold font-quick px-3 py-0.5 rounded-full bg-sage-600 text-white hover:bg-sage-700 transition disabled:opacity-50 whitespace-nowrap"
-                      >
-                        {markingPaid === reg.id ? '…' : 'Mark Paid'}
-                      </button>
-                    )}
-                    <button
-                      onClick={() => deleteReg(reg.id)}
-                      disabled={deleting === reg.id}
-                      className="text-xs font-bold font-quick px-3 py-0.5 rounded-full bg-rose-100 text-rose-600 hover:bg-rose-200 transition disabled:opacity-50"
-                    >
-                      {deleting === reg.id ? '…' : 'Delete'}
-                    </button>
+                    </div>
                   </div>
                   <p className="text-xs text-stone-400 font-quick mt-1.5">
                     {new Date(reg.registeredAt).toLocaleString()}
