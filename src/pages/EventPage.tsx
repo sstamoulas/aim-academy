@@ -165,6 +165,7 @@ export default function EventPage({ slug }: { slug: string }) {
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
   const [selectedTierId, setSelectedTierId] = useState<string | null>(null)
+  const [selectedAmount, setSelectedAmount] = useState<number | null>(null)
   const [paymentOpen, setPaymentOpen] = useState(false)
   const [regFormOpen, setRegFormOpen] = useState(false)
   const [pendingRegId, setPendingRegId] = useState<string | null>(null)
@@ -302,7 +303,8 @@ export default function EventPage({ slug }: { slug: string }) {
 
                 <button
                   onClick={() => {
-                    setSelectedTierId(tiers[0].id) // always start at 1 child
+                    setSelectedTierId(tiers[0].id)
+                    setSelectedAmount(tiers[0].amount)
                     setRegFormOpen(true)
                   }}
                   className="w-full bg-wood text-white font-bold font-quick py-4 rounded-full shadow-md hover:brightness-95 transition"
@@ -310,16 +312,26 @@ export default function EventPage({ slug }: { slug: string }) {
                   Register Now
                 </button>
 
+                {(() => {
+                  const perChildAmount = tiers[0].amount
+                  const computedAmount = selectedAmount ?? selectedTier.amount
+                  const numLabel = computedAmount === selectedTier.amount ? selectedTier.label : `${Math.round(computedAmount / perChildAmount)} Children`
+                  return (
                 <EventRegistrationModal
                   isOpen={regFormOpen}
                   onClose={() => setRegFormOpen(false)}
                   eventTitle={event.title}
-                  tierLabel={selectedTier.label}
-                  amount={selectedTier.amount}
+                  tierLabel={numLabel}
+                  amount={computedAmount}
                   formFields={event.formFields ?? []}
                   onNumChildrenChange={n => {
                     const matchingTier = tiers[n - 1]
-                    if (matchingTier) setSelectedTierId(matchingTier.id)
+                    if (matchingTier) {
+                      setSelectedTierId(matchingTier.id)
+                      setSelectedAmount(matchingTier.amount)
+                    } else {
+                      setSelectedAmount(perChildAmount * n)
+                    }
                   }}
                   onSubmit={async (data: EventRegistrationData) => {
                     const isZelle = event.paymentMethod === 'zelle'
@@ -328,8 +340,8 @@ export default function EventPage({ slug }: { slug: string }) {
                       eventId: event.id,
                       eventTitle: event.title,
                       tierId: selectedTier.id,
-                      tierLabel: selectedTier.label,
-                      amount: selectedTier.amount,
+                      tierLabel: numLabel,
+                      amount: computedAmount,
                       confirmationCode,
                       ...data,
                       registeredAt: new Date().toISOString(),
@@ -345,6 +357,8 @@ export default function EventPage({ slug }: { slug: string }) {
                     }
                   }}
                 />
+                  )
+                })()}
 
                 {/* Zelle payment confirmation */}
                 {zelleConfirm && createPortal(
