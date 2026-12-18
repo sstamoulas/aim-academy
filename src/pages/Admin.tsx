@@ -954,6 +954,16 @@ function EventForm({ initial, onSave, onCancel }: {
 
 // ── Event Registrations Modal ─────────────────────────────────────────────────
 
+interface RegistrationChild {
+  name: string
+  dob: string
+  age: string
+  allergies: string
+  epipen: string
+  epipenDetails: string
+  other: string
+}
+
 interface EventRegistration {
   id: string
   eventId: string
@@ -970,6 +980,7 @@ interface EventRegistration {
   notes?: string
   answers?: Record<string, string | boolean>
   numChildren?: number
+  children?: RegistrationChild[]
   registeredAt: string
   paymentStatus: 'pending' | 'paid' | 'zelle-pending'
   paymentMethod?: 'stripe' | 'zelle'
@@ -1028,24 +1039,36 @@ function EventRegistrationsModal({ event, onClose }: { event: AcademyEvent; onCl
   function exportCSV() {
     const customFields = event.formFields ?? []
     const customLabels = customFields.map(f => f.label)
-    const headers = ['Name', 'Email', 'Phone', 'Confirmation Code', 'Children', 'Ticket', 'Amount', 'Payment Status', 'Registered At', ...customLabels]
-    const rows = registrations.map(r => [
-      r.parentName || r.name || '',
-      r.parentEmail || r.email || '',
-      r.parentPhone || r.phone || '',
-      r.confirmationCode || '',
-      r.numChildren ?? 1,
-      r.tierLabel,
-      `$${(parseFloat(String(r.amount ?? 0)) / 100).toFixed(2)}`,
-      r.paymentStatus,
-      new Date(r.registeredAt).toLocaleString(),
-      ...customFields.map(f => {
-        const val = r.answers?.[f.id]
-        if (val === undefined) return ''
-        if (typeof val === 'boolean') return val ? 'Yes' : 'No'
-        return String(val)
-      }),
-    ])
+    const maxChildren = Math.max(...registrations.map(r => r.children?.length ?? 0), 0)
+    const childHeaders = Array.from({ length: maxChildren }, (_, i) => [
+      `Child ${i + 1} Name`, `Child ${i + 1} DOB`, `Child ${i + 1} Age`,
+      `Child ${i + 1} Allergies`, `Child ${i + 1} EpiPen`,
+    ]).flat()
+    const headers = ['Name', 'Email', 'Phone', 'Confirmation Code', 'Children', 'Ticket', 'Amount', 'Payment Status', 'Registered At', ...childHeaders, ...customLabels]
+    const rows = registrations.map(r => {
+      const childCells = Array.from({ length: maxChildren }, (_, i) => {
+        const c = r.children?.[i]
+        return c ? [c.name, c.dob, c.age, c.allergies, c.epipen === 'Yes' ? `Yes — ${c.epipenDetails}` : 'No'] : ['', '', '', '', '']
+      }).flat()
+      return [
+        r.parentName || r.name || '',
+        r.parentEmail || r.email || '',
+        r.parentPhone || r.phone || '',
+        r.confirmationCode || '',
+        r.numChildren ?? 1,
+        r.tierLabel,
+        `$${(parseFloat(String(r.amount ?? 0)) / 100).toFixed(2)}`,
+        r.paymentStatus,
+        new Date(r.registeredAt).toLocaleString(),
+        ...childCells,
+        ...customFields.map(f => {
+          const val = r.answers?.[f.id]
+          if (val === undefined) return ''
+          if (typeof val === 'boolean') return val ? 'Yes' : 'No'
+          return String(val)
+        }),
+      ]
+    })
     const csv = [headers, ...rows]
       .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
       .join('\n')
