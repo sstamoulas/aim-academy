@@ -93,7 +93,7 @@ function emptyFormData(): EventRegistrationData {
     parentPhone: '',
     parentEmail: '',
     numChildren: 1,
-    children: [emptyChild(), emptyChild(), emptyChild()],
+    children: [emptyChild()],
     emergencyName: '',
     emergencyRelationship: '',
     emergencyPhone: '',
@@ -335,9 +335,8 @@ export default function EventRegistrationModal({
 
   function handleNumChildrenChange(n: number) {
     setFormData(prev => {
-      // Ensure we always have 3 child slots
       const children = [...prev.children]
-      while (children.length < 3) children.push(emptyChild())
+      while (children.length < n) children.push(emptyChild())
       return { ...prev, numChildren: n, children }
     })
     onNumChildrenChange?.(n)
@@ -404,21 +403,19 @@ export default function EventRegistrationModal({
         className="relative w-full max-w-xl bg-cream rounded-[28px] shadow-2xl overflow-hidden max-h-[92vh] flex flex-col"
       >
         {/* Header */}
-        <div className="wood-texture text-white px-7 py-5 flex-shrink-0">
-          <div className="flex items-start justify-between">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-amber-200 font-quick">
-                {eventTitle}
-              </p>
-              <p className="font-kids text-xl mt-0.5">{tierLabel}</p>
+        <div className="wood-texture text-white px-6 py-4 flex-shrink-0">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs font-bold uppercase tracking-widest text-amber-200 font-quick truncate">{eventTitle}</p>
+              <p className="font-kids text-base mt-0.5">{tierLabel}</p>
             </div>
-            <div className="text-right">
-              <p className="text-xs text-stone-300 font-quick">Total</p>
-              <p className="font-bold text-2xl">{dollarsLabel}</p>
+            <div className="text-right flex-shrink-0">
+              <p className="text-[10px] text-stone-300 font-quick">Total</p>
+              <p className="font-bold text-xl">{dollarsLabel}</p>
             </div>
           </div>
           <StepIndicator step={step} />
-          <div className="flex justify-between text-[10px] font-quick text-white/70 mt-1.5 px-0.5">
+          <div className="flex justify-between text-[10px] font-quick text-white/70 mt-1 px-0.5">
             <span className={step === 1 ? 'text-white font-bold' : 'text-teal-300'}>
               {step === 2 ? '✓ ' : ''}Registration Info
             </span>
@@ -485,31 +482,28 @@ export default function EventRegistrationModal({
               {/* ── Number of Children ── */}
               <div className="bg-white rounded-2xl border border-stone-200 p-5 mb-4">
                 <p className={SECTION_TITLE_CLASS}>Number of Children Registering</p>
-                <div className="flex gap-2">
-                  {[1, 2, 3].map(n => {
-                    const selected = formData.numChildren === n
-                    return (
-                      <button
-                        key={n}
-                        type="button"
-                        onClick={() => handleNumChildrenChange(n)}
-                        className={`flex-1 rounded-2xl border-2 py-3 font-quick font-semibold text-sm transition ${
-                          selected
-                            ? 'border-teal-600 bg-teal-50 text-teal-700'
-                            : 'border-stone-200 text-stone-500 hover:border-stone-300'
-                        }`}
-                      >
-                        {n} {n === 1 ? 'Child' : 'Children'}
-                      </button>
-                    )
-                  })}
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => handleNumChildrenChange(Math.max(1, formData.numChildren - 1))}
+                    className="w-10 h-10 rounded-full border-2 border-stone-200 text-stone-500 font-bold text-lg hover:border-teal-400 hover:text-teal-600 transition flex items-center justify-center flex-shrink-0"
+                  >−</button>
+                  <div className="flex-1 text-center">
+                    <span className="font-kids text-2xl text-stone-800">{formData.numChildren}</span>
+                    <span className="text-sm text-stone-500 font-quick ml-2">{formData.numChildren === 1 ? 'Child' : 'Children'}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleNumChildrenChange(Math.min(10, formData.numChildren + 1))}
+                    className="w-10 h-10 rounded-full border-2 border-stone-200 text-stone-500 font-bold text-lg hover:border-teal-400 hover:text-teal-600 transition flex items-center justify-center flex-shrink-0"
+                  >+</button>
                 </div>
               </div>
 
               {/* ── Child Information ── */}
               <div className="bg-white rounded-2xl border border-stone-200 p-5 mb-4">
                 <p className={SECTION_TITLE_CLASS}>Child Information</p>
-                {[0, 1, 2].filter(i => i < formData.numChildren).map(i => (
+                {Array.from({ length: formData.numChildren }, (_, i) => i).map(i => (
                   <ChildBox
                     key={i}
                     index={i}
