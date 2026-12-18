@@ -176,9 +176,9 @@ function ChildBox({
           />
         </div>
 
-        <div className="flex gap-3 items-end">
+        <div className="grid grid-cols-2 gap-3">
           {/* DOB */}
-          <div className="flex-1">
+          <div>
             <label className={LABEL_CLASS}>
               Date of Birth <span className="text-rose-500">*</span>
             </label>
@@ -193,14 +193,16 @@ function ChildBox({
           </div>
 
           {/* Age */}
-          <div className="w-20 flex-shrink-0">
+          <div>
             <label className={LABEL_CLASS}>
               Age <span className="text-rose-500">*</span>
             </label>
             <input
-              type="text"
+              type="number"
               name={`child-age-${index}`}
               required
+              min={1}
+              max={18}
               value={data.age}
               onChange={e => set('age', e.target.value)}
               placeholder="7"
