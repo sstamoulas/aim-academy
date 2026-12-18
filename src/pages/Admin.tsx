@@ -1054,13 +1054,13 @@ function EventRegistrationsModal({ event, onClose }: { event: AcademyEvent; onCl
     const maxChildren = Math.max(...registrations.map(r => r.children?.length ?? 0), 0)
     const childHeaders = Array.from({ length: maxChildren }, (_, i) => [
       `Child ${i + 1} Name`, `Child ${i + 1} DOB`, `Child ${i + 1} Age`,
-      `Child ${i + 1} Allergies`, `Child ${i + 1} EpiPen`,
+      `Child ${i + 1} Allergies`, `Child ${i + 1} EpiPen`, `Child ${i + 1} Other Notes`,
     ]).flat()
-    const headers = ['Name', 'Email', 'Phone', 'Confirmation Code', 'Children', 'Ticket', 'Amount', 'Payment Status', 'Registered At', 'Emergency Contact', 'Relationship', 'Emergency Phone', 'Authorized Pickup', 'Unauthorized Pickup', 'Photo Consent', 'Waiver Signed', 'Medical Auth Signed', 'Behavior Policy Signed', 'Refund Policy Signed', 'Signature Name', 'Signature Date', ...childHeaders, ...customLabels]
+    const headers = ['Name', 'Email', 'Phone', 'Confirmation Code', 'Children', 'Ticket', 'Amount', 'Payment Status', 'Registered At', 'Emergency Contact', 'Relationship', 'Emergency Phone', 'Authorized Pickup', 'Unauthorized Pickup', 'Photo Consent', 'Waiver Signed', 'Medical Auth Signed', 'Behavior Policy Signed', 'Refund Policy Signed', 'Signature Name', 'Signature Date', 'Notes', ...childHeaders, ...customLabels]
     const rows = registrations.map(r => {
       const childCells = Array.from({ length: maxChildren }, (_, i) => {
         const c = r.children?.[i]
-        return c ? [c.name, c.dob, c.age, c.allergies, c.epipen === 'Yes' ? `Yes — ${c.epipenDetails}` : 'No'] : ['', '', '', '', '']
+        return c ? [c.name, c.dob, c.age, c.allergies, c.epipen === 'Yes' ? `Yes — ${c.epipenDetails}` : 'No', c.other || ''] : ['', '', '', '', '', '']
       }).flat()
       return [
         r.parentName || r.name || '',
@@ -1084,6 +1084,7 @@ function EventRegistrationsModal({ event, onClose }: { event: AcademyEvent; onCl
         r.refundConsent ? 'Yes' : 'No',
         r.signatureName || '',
         r.signatureDate || '',
+        r.notes || '',
         ...childCells,
         ...customFields.map(f => {
           const val = r.answers?.[f.id]
