@@ -985,6 +985,12 @@ interface EventRegistration {
   emergencyRelationship?: string
   emergencyPhone?: string
   authorizedPickup?: string
+  waiverConsent?: boolean
+  medicalAuthConsent?: boolean
+  behaviorConsent?: boolean
+  refundConsent?: boolean
+  signatureName?: string
+  signatureDate?: string
   registeredAt: string
   paymentStatus: 'pending' | 'paid' | 'zelle-pending'
   paymentMethod?: 'stripe' | 'zelle'
@@ -1048,7 +1054,7 @@ function EventRegistrationsModal({ event, onClose }: { event: AcademyEvent; onCl
       `Child ${i + 1} Name`, `Child ${i + 1} DOB`, `Child ${i + 1} Age`,
       `Child ${i + 1} Allergies`, `Child ${i + 1} EpiPen`,
     ]).flat()
-    const headers = ['Name', 'Email', 'Phone', 'Confirmation Code', 'Children', 'Ticket', 'Amount', 'Payment Status', 'Registered At', 'Emergency Contact', 'Relationship', 'Emergency Phone', 'Authorized Pickup', ...childHeaders, ...customLabels]
+    const headers = ['Name', 'Email', 'Phone', 'Confirmation Code', 'Children', 'Ticket', 'Amount', 'Payment Status', 'Registered At', 'Emergency Contact', 'Relationship', 'Emergency Phone', 'Authorized Pickup', 'Waiver Signed', 'Medical Auth Signed', 'Behavior Policy Signed', 'Refund Policy Signed', 'Signature Name', 'Signature Date', ...childHeaders, ...customLabels]
     const rows = registrations.map(r => {
       const childCells = Array.from({ length: maxChildren }, (_, i) => {
         const c = r.children?.[i]
@@ -1068,6 +1074,12 @@ function EventRegistrationsModal({ event, onClose }: { event: AcademyEvent; onCl
         r.emergencyRelationship || '',
         r.emergencyPhone || '',
         r.authorizedPickup || '',
+        r.waiverConsent ? 'Yes' : 'No',
+        r.medicalAuthConsent ? 'Yes' : 'No',
+        r.behaviorConsent ? 'Yes' : 'No',
+        r.refundConsent ? 'Yes' : 'No',
+        r.signatureName || '',
+        r.signatureDate || '',
         ...childCells,
         ...customFields.map(f => {
           const val = r.answers?.[f.id]
