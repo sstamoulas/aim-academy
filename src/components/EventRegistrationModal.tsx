@@ -865,42 +865,43 @@ export default function EventRegistrationModal({
                 </div>
               </div>
 
-              {/* Confirm checkbox */}
-              <label className="flex items-start gap-3 cursor-pointer mb-5 bg-white rounded-2xl border border-stone-200 p-4">
-                <input
-                  type="checkbox"
-                  checked={confirmAccurate}
-                  onChange={e => setConfirmAccurate(e.target.checked)}
-                  className="mt-0.5 accent-teal-600 flex-shrink-0"
-                />
-                <span className="text-sm font-quick text-stone-700 leading-snug">
-                  I confirm that the information provided is accurate, and I understand that all sales are final and nonrefundable.
-                </span>
-              </label>
+              {/* Confirm + Pay */}
+              <div className="bg-white rounded-2xl border border-stone-200 p-4 space-y-4">
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={confirmAccurate}
+                    onChange={e => setConfirmAccurate(e.target.checked)}
+                    className="mt-0.5 accent-teal-600 flex-shrink-0 w-4 h-4"
+                  />
+                  <span className="text-sm font-quick text-stone-600 leading-snug">
+                    I confirm that the information provided is accurate, and I understand that all sales are final and nonrefundable.
+                  </span>
+                </label>
 
-              {/* Pay button */}
-              <button
-                type="button"
-                onClick={handleSubmit}
-                disabled={submitting || !confirmAccurate}
-                className="w-full bg-wood text-white font-bold font-quick py-4 rounded-full shadow-md hover:brightness-95 transition disabled:opacity-60 flex items-center justify-center gap-2"
-              >
-                {submitting ? (
-                  <>
-                    <div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
-                    Processing…
-                  </>
-                ) : (
-                  `Pay and Complete Registration — ${dollarsLabel}`
-                )}
-              </button>
+                <button
+                  type="button"
+                  onClick={handleSubmit}
+                  disabled={submitting || !confirmAccurate}
+                  className="w-full bg-wood text-white font-bold font-quick py-3.5 rounded-xl shadow-sm hover:brightness-95 transition disabled:opacity-50 flex items-center justify-center gap-2 text-sm"
+                >
+                  {submitting ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                      Processing…
+                    </>
+                  ) : (
+                    <>Complete Registration · {dollarsLabel}</>
+                  )}
+                </button>
+              </div>
 
               {/* Back button */}
               <button
                 type="button"
                 onClick={() => setStep(1)}
                 disabled={submitting}
-                className="w-full border-2 border-stone-300 text-stone-600 font-semibold font-quick py-3 rounded-full hover:bg-stone-50 transition mt-3 disabled:opacity-50"
+                className="w-full text-stone-400 font-semibold font-quick py-3 text-sm hover:text-stone-600 transition disabled:opacity-50"
               >
                 ← Go Back and Edit
               </button>
