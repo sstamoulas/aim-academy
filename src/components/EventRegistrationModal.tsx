@@ -189,9 +189,14 @@ function ChildBox({
             value={data.dob}
             onChange={e => {
               const dob = e.target.value
-              const age = dob
-                ? String(Math.floor((Date.now() - new Date(dob).getTime()) / (365.25 * 24 * 60 * 60 * 1000)))
-                : ''
+              let age = ''
+              if (dob) {
+                const [y, m, d] = dob.split('-').map(Number)
+                const today = new Date()
+                let a = today.getFullYear() - y
+                if (today.getMonth() + 1 < m || (today.getMonth() + 1 === m && today.getDate() < d)) a--
+                age = a > 0 ? String(a) : ''
+              }
               onChange({ ...data, dob, age })
             }}
             className={INPUT_CLASS}
