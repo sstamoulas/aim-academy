@@ -981,6 +981,10 @@ interface EventRegistration {
   answers?: Record<string, string | boolean>
   numChildren?: number
   children?: RegistrationChild[]
+  emergencyName?: string
+  emergencyRelationship?: string
+  emergencyPhone?: string
+  authorizedPickup?: string
   registeredAt: string
   paymentStatus: 'pending' | 'paid' | 'zelle-pending'
   paymentMethod?: 'stripe' | 'zelle'
@@ -1044,7 +1048,7 @@ function EventRegistrationsModal({ event, onClose }: { event: AcademyEvent; onCl
       `Child ${i + 1} Name`, `Child ${i + 1} DOB`, `Child ${i + 1} Age`,
       `Child ${i + 1} Allergies`, `Child ${i + 1} EpiPen`,
     ]).flat()
-    const headers = ['Name', 'Email', 'Phone', 'Confirmation Code', 'Children', 'Ticket', 'Amount', 'Payment Status', 'Registered At', ...childHeaders, ...customLabels]
+    const headers = ['Name', 'Email', 'Phone', 'Confirmation Code', 'Children', 'Ticket', 'Amount', 'Payment Status', 'Registered At', 'Emergency Contact', 'Relationship', 'Emergency Phone', 'Authorized Pickup', ...childHeaders, ...customLabels]
     const rows = registrations.map(r => {
       const childCells = Array.from({ length: maxChildren }, (_, i) => {
         const c = r.children?.[i]
@@ -1060,6 +1064,10 @@ function EventRegistrationsModal({ event, onClose }: { event: AcademyEvent; onCl
         `$${(parseFloat(String(r.amount ?? 0)) / 100).toFixed(2)}`,
         r.paymentStatus,
         new Date(r.registeredAt).toLocaleString(),
+        r.emergencyName || '',
+        r.emergencyRelationship || '',
+        r.emergencyPhone || '',
+        r.authorizedPickup || '',
         ...childCells,
         ...customFields.map(f => {
           const val = r.answers?.[f.id]
