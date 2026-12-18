@@ -176,9 +176,9 @@ function ChildBox({
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div>
           {/* DOB */}
-          <div>
+          <div className="mb-3">
             <label className={LABEL_CLASS}>
               Date of Birth <span className="text-rose-500">*</span>
             </label>
