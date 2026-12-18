@@ -1028,14 +1028,17 @@ function EventRegistrationsModal({ event, onClose }: { event: AcademyEvent; onCl
   function exportCSV() {
     const customFields = event.formFields ?? []
     const customLabels = customFields.map(f => f.label)
-    const headers = ['Name', 'Email', 'Ticket', 'Amount', 'Payment Status', 'Registered At', ...customLabels]
+    const headers = ['Name', 'Email', 'Phone', 'Confirmation Code', 'Children', 'Ticket', 'Amount', 'Payment Status', 'Registered At', ...customLabels]
     const rows = registrations.map(r => [
-      r.name,
-      r.email,
+      r.parentName || r.name || '',
+      r.parentEmail || r.email || '',
+      r.parentPhone || r.phone || '',
+      r.confirmationCode || '',
+      r.numChildren ?? 1,
       r.tierLabel,
-      `$${(r.amount / 100).toFixed(2)}`,
+      `$${(parseFloat(String(r.amount ?? 0)) / 100).toFixed(2)}`,
       r.paymentStatus,
-      r.registeredAt,
+      new Date(r.registeredAt).toLocaleString(),
       ...customFields.map(f => {
         const val = r.answers?.[f.id]
         if (val === undefined) return ''
