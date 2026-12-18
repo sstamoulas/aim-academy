@@ -168,47 +168,37 @@ function ChildBox({
           <input
             type="text"
             name={`child-name-${index}`}
+            autoComplete="off"
             required
             value={data.name}
             onChange={e => set('name', e.target.value)}
-            placeholder="Full name"
+            placeholder="First and last name"
             className={INPUT_CLASS}
           />
         </div>
 
+        {/* DOB — auto-calculates age */}
         <div>
-          {/* DOB */}
-          <div className="mb-3">
-            <label className={LABEL_CLASS}>
-              Date of Birth <span className="text-rose-500">*</span>
-            </label>
-            <input
-              type="date"
-              name={`child-dob-${index}`}
-              required
-              value={data.dob}
-              onChange={e => set('dob', e.target.value)}
-              className={INPUT_CLASS}
-            />
-          </div>
-
-          {/* Age */}
-          <div>
-            <label className={LABEL_CLASS}>
-              Age <span className="text-rose-500">*</span>
-            </label>
-            <input
-              type="number"
-              name={`child-age-${index}`}
-              required
-              min={1}
-              max={18}
-              value={data.age}
-              onChange={e => set('age', e.target.value)}
-              placeholder="7"
-              className={INPUT_CLASS}
-            />
-          </div>
+          <label className={LABEL_CLASS}>
+            Date of Birth <span className="text-rose-500">*</span>
+          </label>
+          <input
+            type="date"
+            name={`child-dob-${index}`}
+            required
+            value={data.dob}
+            onChange={e => {
+              const dob = e.target.value
+              const age = dob
+                ? String(Math.floor((Date.now() - new Date(dob).getTime()) / (365.25 * 24 * 60 * 60 * 1000)))
+                : ''
+              onChange({ ...data, dob, age })
+            }}
+            className={INPUT_CLASS}
+          />
+          {data.age && (
+            <p className="text-xs text-stone-400 font-quick mt-1">{data.age} years old</p>
+          )}
         </div>
 
         {/* Allergies */}
